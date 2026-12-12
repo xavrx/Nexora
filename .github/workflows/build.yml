@@ -1,0 +1,25 @@
+name: Build Nexora
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkitarm:latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Build 3DSX
+        run: make
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nexora-3DSX
+          path: Nexora.3dsx
+          if-no-files-found: error

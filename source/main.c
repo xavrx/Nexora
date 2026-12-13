@@ -27,6 +27,12 @@ static const char *page_name(Page page) {
     }
 }
 
+static int clamp_int(int value, int low, int high) {
+    if (value < low) return low;
+    if (value > high) return high;
+    return value;
+}
+
 int main(void) {
     gfxInitDefault();
     consoleInit(GFX_TOP, NULL);
@@ -35,6 +41,12 @@ int main(void) {
     uint32_t nexos = 0;
     bool unlimited_nexos = false;
     bool combo_was_held = false;
+
+    // First playable movement test: Circle Pad controls the avatar.
+    int player_x = 20;
+    int player_y = 7;
+    bool jumping = false;
+    int jump_frames = 0;
 
     while (aptMainLoop()) {
         hidScanInput();
@@ -62,6 +74,26 @@ int main(void) {
 #else
             page = PAGE_HOME;
 #endif
+        } else if (page == PAGE_GAMES) {
+            circlePosition circle;
+            hidCircleRead(&circle);
+            const int deadzone = 40;
+            if (circle.dx > deadzone) player_x++;
+            if (circle.dx < -deadzone) player_x--;
+            if (circle.dy > deadzone) player_y--;
+            if (circle.dy < -deadzone) player_y++;
+            player_x = clamp_int(player_x, 2, 38);
+            player_y = clamp_int(player_y, 2, 12);
+
+            if (kDown & KEY_A) {
+                jumping = true;
+                jump_frames = 8;
+            }
+            if (jumping && jump_frames > 0) {
+                jump_frames--;
+                if (jump_frames == 0) jumping = false;
+            }
+            if (kDown & KEY_B) page = PAGE_HOME;
         } else {
             if (kDown & KEY_A) page = PAGE_GAMES;
             if (kDown & KEY_B) page = PAGE_AVATAR;
@@ -72,7 +104,7 @@ int main(void) {
         }
 
         consoleClear();
-        printf("\x1b[1;1HNEXORA 0.1.0");
+        printf("\x1b[1;1HNEXORA 0.2.0 - CIRCLE PAD TEST");
         printf("\x1b[3;1H%s", page_name(page));
 
         if (page == PAGE_DEVELOPER) {
@@ -86,15 +118,33 @@ int main(void) {
             printf("\x1b[10;1H[X] Add 1,000 Nexos");
             printf("\x1b[11;1H[B] Return to Home");
             printf("\x1b[14;1HLocal testing only; no real purchases.");
+        } else if (page == PAGE_GAMES) {
+            printf("\x1b[5;1HMove with the CIRCLE PAD - not the D-Pad");
+            printf("\x1b[6;1H+---------------------------------------+");
+            for (int row = 0; row < 13; row++) {
+                printf("\x1b[%d;1H|", 7 + row);
+                for (int col = 0; col < 39; col++) {
+                    if (col == player_x && row == player_y)
+                        putchar(jumping ? '@' : 'O');
+                    else if (row == 12)
+                        putchar('=');
+                    else
+                        putchar(' ');
+                }
+                printf("|");
+            }
+            printf("\x1b[21;1H+---------------------------------------+");
+            printf("\x1b[23;1H[A] Jump    [B] Back to Home");
+            printf("\x1b[24;1HStick X:%d Y:%d", player_x, player_y);
         } else {
-            printf("\x1b[5;1H[A] Games");
+            printf("\x1b[5;1H[A] Games - Circle Pad movement test");
             printf("\x1b[6;1H[B] Avatar");
             printf("\x1b[7;1H[X] Friends");
             printf("\x1b[8;1H[Y] Settings");
             printf("\x1b[9;1H[L] Home");
             printf("\x1b[10;1H[START] Exit");
-            printf("\x1b[13;1HFirst milestone: bootable app shell.");
-            printf("\x1b[14;1H3D world and online services are planned next.");
+            printf("\x1b[13;1HFirst playable milestone: analog movement.");
+            printf("\x1b[14;1HThe D-Pad is not used for character movement.");
         }
 
         gfxFlushBuffers();

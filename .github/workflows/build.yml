@@ -1,4 +1,4 @@
-name: Build Nexora
+name: Build Nexora CIA
 
 on:
   push:
@@ -8,18 +8,32 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  build-cia:
     runs-on: ubuntu-latest
     container:
       image: devkitpro/devkitarm:latest
     steps:
-      - name: Check out source
+      - name: Checkout
         uses: actions/checkout@v4
-      - name: Build 3DSX
+      - name: Install CIA packaging tools
+        run: |
+          dkp-pacman -Sy --noconfirm
+          dkp-pacman -S --noconfirm 3ds-dev makerom bannertool
+      - name: Build executable
         run: make
-      - name: Upload build
+      - name: Generate icon and banner
+        run: |
+          python3 -m pip install --break-system-packages Pillow
+          python3 .github/scripts/generate_assets.py
+          bannertool makesmdh -s "Nexora" -l "Nexora experience platform" -p "Xavrx" -i icon.png -o Nexora.smdh
+          bannertool makebanner -i banner.png -a banner.wav -o banner.bin
+      - name: Package installable CIA
+        run: makerom -f cia -o Nexora.cia -rsf project.rsf -target t -exefslogo -elf Nexora.elf -icon Nexora.smdh -banner banner.bin
+      - name: Verify CIA
+        run: test -s Nexora.cia
+      - name: Upload CIA
         uses: actions/upload-artifact@v4
         with:
-          name: Nexora-3DSX
-          path: Nexora.3dsx
+          name: Nexora-CIA
+          path: Nexora.cia
           if-no-files-found: error

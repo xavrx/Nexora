@@ -18,7 +18,7 @@ jobs:
       - name: Install CIA packaging tools
         run: |
           dkp-pacman -Sy --noconfirm
-          dkp-pacman -S --noconfirm 3ds-dev makerom bannertool
+          dkp-pacman -S --noconfirm 3ds-dev 3dstools
       - name: Build executable
         run: make
       - name: Generate icon and banner

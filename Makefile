@@ -28,7 +28,7 @@ LIBS := -lctru
 LIBDIRS := $(CTRULIB)
 
 .PHONY: all clean
-all: $(TARGET).elf $(TARGET).3dsx
+all: $(TARGET).elf
 
 clean:
-	@rm -rf $(BUILD) $(TARGET).elf $(TARGET).3dsx $(TARGET).smdh
+	@rm -rf $(BUILD) $(TARGET).elf $(TARGET).smdh

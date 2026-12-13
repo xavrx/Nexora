@@ -28,6 +28,9 @@ LDFLAGS = -specs=3dsx.specs -g -Wl,-Map,$(notdir $*.map)
 LIBS := -lctru -lm
 LIBDIRS := $(CTRULIB)
 
+# Link through the ARM GCC driver so -specs and architecture flags are handled correctly.
+LD := $(CC)
+
 # The 3DS rules produce an ELF plus an internal 3DSX intermediate.
 # Only the CIA is published by the GitHub Actions workflow.
 .PHONY: all clean

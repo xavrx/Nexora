@@ -11,6 +11,11 @@ The intended installable release format is **CIA only**. GitHub Actions packages
 ## Current milestone
 Early bootable home-screen scaffold with Games, Avatar, Friends and Settings entries. A playable 3D experience and online services are future milestones. The planned account flow (email/password or a personal 4-digit PIN, no Google sign-in and no password-reset flow) is documented in [docs/ACCOUNT_SYSTEM.md](docs/ACCOUNT_SYSTEM.md); real authentication is not enabled until a secure backend is connected.
 
+## Beta 1.0 target
+The approved Beta 1.0 scope is **five distinct playable games** plus an **advanced Creator Studio** for building, editing, saving, and testing worlds. The target also includes profiles/avatars, Nexos (NX), settings, local saves, and update checking. Online features are conditional on a secure backend and end-to-end testing. See [docs/BETA_1.0_SCOPE.md](docs/BETA_1.0_SCOPE.md) for the complete scope and release checklist.
+
+**Important:** This is the planned release scope, not a statement that these features are already implemented. The repository is currently an early home-screen scaffold; the CIA build and each feature must be completed and verified before release.
+
 ## Controls
 - A: Games
 - B: Avatar

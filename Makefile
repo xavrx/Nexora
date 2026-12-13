@@ -18,7 +18,8 @@ APP_DESCRIPTION := Nexora experience platform
 APP_AUTHOR := Xavrx
 ICON := icon.png
 
-ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
+# Avoid -mtp=soft: current devkitARM forwards it to ld as an emulation option.
+ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard
 CFLAGS := -g -Wall -O2 -mword-relocations -ffunction-sections $(ARCH)
 CFLAGS += -D__3DS__
 CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++11

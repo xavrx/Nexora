@@ -3,17 +3,12 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-#ifndef NEXORA_DEV_BUILD
-#define NEXORA_DEV_BUILD 1
-#endif
-
 typedef enum {
     PAGE_HOME,
     PAGE_GAMES,
     PAGE_AVATAR,
     PAGE_FRIENDS,
-    PAGE_SETTINGS,
-    PAGE_DEVELOPER
+    PAGE_SETTINGS
 } Page;
 
 static const char *page_name(Page page) {
@@ -22,7 +17,6 @@ static const char *page_name(Page page) {
         case PAGE_AVATAR: return "Avatar";
         case PAGE_FRIENDS: return "Friends";
         case PAGE_SETTINGS: return "Settings";
-        case PAGE_DEVELOPER: return "Developer";
         default: return "Nexora";
     }
 }
@@ -38,9 +32,6 @@ int main(void) {
     consoleInit(GFX_TOP, NULL);
 
     Page page = PAGE_HOME;
-    uint32_t nexos = 0;
-    bool unlimited_nexos = false;
-    bool combo_was_held = false;
 
     // First playable movement test: Circle Pad controls the avatar.
     int player_x = 20;
@@ -51,30 +42,8 @@ int main(void) {
     while (aptMainLoop()) {
         hidScanInput();
         u32 kDown = hidKeysDown();
-        u32 kHeld = hidKeysHeld();
 
-#if NEXORA_DEV_BUILD
-        // Hidden beta-only shortcut: hold D-Pad Down + B + Y + R together.
-        const u32 dev_combo = KEY_DOWN | KEY_B | KEY_Y | KEY_R;
-        bool combo_held = (kHeld & dev_combo) == dev_combo;
-        if (combo_held && !combo_was_held && page != PAGE_DEVELOPER) {
-            page = PAGE_DEVELOPER;
-        }
-        combo_was_held = combo_held;
-#endif
-
-        if (page == PAGE_DEVELOPER) {
-#if NEXORA_DEV_BUILD
-            if (kDown & KEY_A) unlimited_nexos = !unlimited_nexos;
-            if (kDown & KEY_X) {
-                if (!unlimited_nexos && nexos <= UINT32_MAX - 1000)
-                    nexos += 1000;
-            }
-            if (kDown & KEY_B) page = PAGE_HOME;
-#else
-            page = PAGE_HOME;
-#endif
-        } else if (page == PAGE_GAMES) {
+        if (page == PAGE_GAMES) {
             circlePosition circle;
             hidCircleRead(&circle);
             const int deadzone = 40;
@@ -107,18 +76,7 @@ int main(void) {
         printf("\x1b[1;1HNEXORA 0.2.0 - CIRCLE PAD TEST");
         printf("\x1b[3;1H%s", page_name(page));
 
-        if (page == PAGE_DEVELOPER) {
-            printf("\x1b[5;1HDEVELOPER MENU - BETA ONLY");
-            printf("\x1b[7;1HNexos (NX): ");
-            if (unlimited_nexos)
-                printf("UNLIMITED");
-            else
-                printf("%lu", (unsigned long)nexos);
-            printf("\x1b[9;1H[A] Toggle unlimited Nexos");
-            printf("\x1b[10;1H[X] Add 1,000 Nexos");
-            printf("\x1b[11;1H[B] Return to Home");
-            printf("\x1b[14;1HLocal testing only; no real purchases.");
-        } else if (page == PAGE_GAMES) {
+        if (page == PAGE_GAMES) {
             printf("\x1b[5;1HMove with the CIRCLE PAD - not the D-Pad");
             printf("\x1b[6;1H+---------------------------------------+");
             for (int row = 0; row < 13; row++) {

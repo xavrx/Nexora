@@ -16,6 +16,15 @@ The approved Beta 1.0 scope is **five distinct playable games** plus an **advanc
 
 **Important:** This is the planned release scope, not a statement that these features are already implemented. The repository is currently an early home-screen scaffold; the CIA build and each feature must be completed and verified before release.
 
+## Nexora Nexos Event
+A temporary community event planned for **15 days**:
+- Eligible participants receive a reward; this is not a random giveaway.
+- The reward levels are **100 NX** and **200 NX**.
+- Rewards use a **finite event allocation**. Nexos are not unlimited.
+- The exact total event budget, eligibility rules, and assignment criteria for the 100 NX and 200 NX levels must be defined before the event launches.
+
+The event is a planned feature. It is not active, and no Nexos have been distributed.
+
 ## Controls
 - A: Games
 - B: Avatar

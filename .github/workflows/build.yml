@@ -17,7 +17,17 @@ jobs:
         uses: actions/checkout@v4
       - name: Install CIA packaging tools
         run: |
-          dkp-pacman -Sy --noconfirm
+          set -eu
+          attempt=1
+          until dkp-pacman -Sy --noconfirm; do
+            if [ "$attempt" -ge 5 ]; then
+              echo "devkitPro package database could not be synchronized after 5 attempts."
+              exit 1
+            fi
+            echo "Package server unavailable; retrying in 15 seconds (attempt $attempt/5)..."
+            sleep 15
+            attempt=$((attempt + 1))
+          done
           dkp-pacman -S --noconfirm 3ds-dev 3dstools
       - name: Build executable
         run: make

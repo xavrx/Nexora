@@ -18,3 +18,11 @@ Early bootable home-screen scaffold with Games, Avatar, Friends and Settings ent
 - Y: Settings
 - L: Home
 - START: Exit
+
+## Beta developer menu
+In development builds, hold **D-Pad Down + B + Y + R** together to open the hidden developer menu.
+- A: Toggle unlimited test Nexos (NX)
+- X: Add 1,000 test Nexos
+- B: Return to Home
+
+This is a local beta-testing feature only. It does not create real-money value or grant currency on any online service. Disable `NEXORA_DEV_BUILD` for production builds.

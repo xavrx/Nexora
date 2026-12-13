@@ -1,27 +1,34 @@
-ifeq ($(strip $(DEVKITPRO)),)
-$(error "DEVKITPRO is not set. Install devkitPro.")
+# Nexora Nintendo 3DS CIA build
+.SUFFIXES:
+
+ifeq ($(strip $(DEVKITARM)),)
+$(error "Please set DEVKITARM in your environment.")
 endif
 
-include $(DEVKITPRO)/devkitARM/base_rules
+TOPDIR ?= $(CURDIR)
+include $(DEVKITARM)/3ds_rules
 
 TARGET := Nexora
 BUILD := build
 SOURCES := source
+DATA :=
 INCLUDES :=
+APP_TITLE := Nexora
+APP_DESCRIPTION := Nexora experience platform
+APP_AUTHOR := Xavrx
+ICON := icon.png
 
 ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
 CFLAGS := -g -Wall -O2 -mword-relocations -ffunction-sections $(ARCH)
-CFLAGS += $(INCLUDE) -DARM11 -D_3DS
-CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions
-LDFLAGS := -specs=3dsx.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
-
+CFLAGS += -D__3DS__
+CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++11
+ASFLAGS := -g $(ARCH)
+LDFLAGS = -specs=3dsx.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
 LIBS := -lctru
-LIBDIRS := $(LIBCTRU)
+LIBDIRS := $(CTRULIB)
 
 .PHONY: all clean
-all: $(TARGET).3dsx
-
-include $(DEVKITPRO)/3ds_rules
+all: $(TARGET).elf $(TARGET).3dsx
 
 clean:
-	@rm -fr $(BUILD) $(TARGET).3dsx $(TARGET).elf
+	@rm -rf $(BUILD) $(TARGET).elf $(TARGET).3dsx $(TARGET).smdh

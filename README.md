@@ -9,7 +9,7 @@ A Roblox-inspired experience platform for the New Nintendo 3DS family:
 The intended installable release format is **CIA only**. GitHub Actions packages `Nexora.cia` for installation with FBI. The ELF is an internal build intermediate; no 3DSX artifact is published.
 
 ## Current milestone
-Early bootable home-screen scaffold with Games, Avatar, Friends and Settings entries. A playable 3D experience and online services are future milestones.
+Early bootable home-screen scaffold with Games, Avatar, Friends and Settings entries. A playable 3D experience and online services are future milestones. The planned account flow (email/password or a personal 4-digit PIN, no Google sign-in and no password-reset flow) is documented in [docs/ACCOUNT_SYSTEM.md](docs/ACCOUNT_SYSTEM.md); real authentication is not enabled until a secure backend is connected.
 
 ## Controls
 - A: Games

@@ -16,7 +16,7 @@ The bonus is included in the displayed total and must be credited only after a v
 
 ## Price status
 
-Prices are intentionally **TBD** until the seller, payment provider, currency, taxes, refund terms, and payout eligibility are confirmed. Do not display a purchasable price or enable a checkout button while these details are unresolved.
+Display currency: **USD (US dollars)**. Actual package prices remain **TBD** until the seller, payment provider, taxes, refund terms, and payout eligibility are confirmed. Do not guess or publish prices before those details are approved. Do not display a purchasable price or enable a checkout button while these details are unresolved.
 
 ## Purchase rules
 

@@ -1,0 +1,36 @@
+BasicInfo:
+  Title                 : "Nexora"
+  CompanyCode           : "00"
+  ProductCode           : "CTR-P-NXRA"
+  ContentType           : Application
+  Logo                  : Homebrew
+
+TitleInfo:
+  UniqueId              : 0xFACA1
+  Category              : Application
+
+Option:
+  UseOnSD               : true
+  FreeProductCode       : true
+  EnableCompress        : true
+  EnableCrypt           : false
+
+AccessControlInfo:
+  FileSystemAccess:
+    - DirectSdmc
+    - DirectSdmcWrite
+  IdealProcessor        : 0
+  AffinityMask          : 1
+  Priority              : 0x30
+  MaxCpu                : 0x9E
+
+SystemControlInfo:
+  SaveDataSize          : 0KB
+  RemasterVersion       : 0
+  StackSize             : 0x40000
+  Dependency:
+    ac                  : 0x0004013000002402
+    am                  : 0x0004013000001502
+    cfg                 : 0x0004013000001702
+    gsp                 : 0x0004013000001C02
+    hid                 : 0x0004013000001D02

@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <ctype.h>
+#include <stdlib.h>
 
 static bool net_ready = false;
 static char api_base[192];
@@ -60,8 +61,24 @@ static bool api_request(HTTPC_RequestMethod method, const char *path, const char
     if (R_FAILED(result)) { httpcCloseContext(&context); return false; }
     if (http_status) *http_status = status;
     result = httpcGetDownloadSizeState(&context, &downloaded, &total);
-    if (R_FAILED(result) || total >= capacity) { httpcCloseContext(&context); return false; }
-    result = httpcDownloadData(&context, (u8 *)response, total, &downloaded);
+    if (R_FAILED(result) || total > 8192) {
+        httpcCancelConnection(&context);
+        httpcCloseContext(&context);
+        return false;
+    }
+    u8 *downloadBuffer = (u8 *)response;
+    bool temporary = total >= capacity;
+    if (temporary) {
+        downloadBuffer = (u8 *)malloc(total + 1);
+        if (!downloadBuffer) {
+            httpcCancelConnection(&context);
+            httpcCloseContext(&context);
+            return false;
+        }
+    }
+    result = httpcDownloadData(&context, downloadBuffer, total, &downloaded);
+    if (temporary && R_SUCCEEDED(result) && downloaded < capacity) memcpy(response, downloadBuffer, downloaded);
+    if (temporary) free(downloadBuffer);
     httpcCloseContext(&context);
     if (R_FAILED(result) || downloaded >= capacity) return false;
     response[downloaded] = 0;

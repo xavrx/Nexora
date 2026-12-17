@@ -323,7 +323,7 @@ int main(void) {
             printf("\x1b[23;1H[A] Jump    [B] Back");
         } else if (page == PAGE_ONLINE) {
             printf("\x1b[5;1HServer URL: sdmc:/3ds/Nexora/server.txt");
-            printf("\x1b[7;1H[A] Test server [X] Sign in [Y] Register");
+            printf("\x1b[7;1H[A] Test server [X] Sign in [Y] Register [R] Catalog");
             if (!api_checked) printf("\x1b[9;1HAPI: NOT TESTED");
             else printf("\x1b[9;1HAPI: %s (HTTP %lu)", api_ok ? "ONLINE" : "OFFLINE", (unsigned long)api_http_status);
             printf("\x1b[11;1HAccount: %s", signed_in ? signed_in_username : "Not signed in");

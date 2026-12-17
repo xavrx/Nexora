@@ -73,7 +73,18 @@ static bool editor_load(void) {
               header.object_count > 0 && header.object_count <= MAX_SCENE_OBJECTS &&
               fread(scene_objects, sizeof(SceneObject), header.object_count, file) == header.object_count;
     fclose(file);
+    if (ok) {
+        for (unsigned int i = 0; i < header.object_count; i++) {
+            if (scene_objects[i].x < 1 || scene_objects[i].x > 38 ||
+                scene_objects[i].y < 1 || scene_objects[i].y > 12 ||
+                scene_objects[i].type < OBJ_PLAYER || scene_objects[i].type > OBJ_ENEMY) {
+                ok = false;
+                break;
+            }
+        }
+    }
     if (ok) { scene_count = header.object_count; selected_object = 0; }
+    else editor_default_scene();
     return ok;
 }
 
@@ -202,7 +213,10 @@ int main(void) {
                 }
             }
             if (kDown & KEY_L) editor_save();
-            if (kDown & KEY_START) { page = PAGE_TEST; player_velocity_y = 0.0f; player_grounded = false; game_over = false; game_score = 0; }
+            if (kDown & KEY_START) {
+                if (scene_objects[0].type != OBJ_PLAYER) scene_objects[0].type = OBJ_PLAYER;
+                page = PAGE_TEST; player_velocity_y = 0.0f; player_grounded = false; game_over = false; game_score = 0;
+            }
             if (kDown & KEY_B) page = PAGE_CREATOR;
         } else if (page == PAGE_ONLINE) {
             if (kDown & KEY_A) {
@@ -392,7 +406,7 @@ int main(void) {
                 printf("\x1b[22;1HSelected: %s [R] Next [Y] Type", object_name(scene_objects[selected_object].type));
                 printf("\x1b[23;1HArrows move [A] Add [X] Delete [L] Save [START] Test [B] Back");
             } else {
-                printf("\x1b[22;1HPlaytest: Circle Pad moves the player.");
+                printf("\x1b[22;1HScore: %u  %s", game_score, game_over ? "GAME OVER" : "Circle Pad move / A jump");
                 printf("\x1b[23;1H[B] Return to editor");
             }
         } else if (page == PAGE_CREATOR) {

@@ -22,7 +22,9 @@ CFLAGS += -D__3DS__ -mtp=soft
 export CFLAGS
 CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++11
 ASFLAGS := -g $(ARCH)
-LDFLAGS = -specs=3dsx.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
+# devkitARM's 3ds_rules invokes the linker directly; do not pass compiler-only
+# architecture flags here because GNU ld interprets -mfloat-abi as an emulation.
+LDFLAGS = -specs=3dsx.specs -g -Wl,-Map,$(notdir $*.map)
 LIBS := -lctru -lm
 
 # Export compiler and linker paths before loading the official rules.

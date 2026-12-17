@@ -116,6 +116,35 @@ CREATE TABLE IF NOT EXISTS nx_ledger_entries (
 CREATE INDEX IF NOT EXISTS nx_ledger_user_history_idx
     ON nx_ledger_entries(user_id, created_at DESC, id DESC);
 
+
+-- A transaction header cannot be committed without at least two balanced
+-- postings. This deferred check also catches headers with zero ledger rows.
+CREATE OR REPLACE FUNCTION ensure_nx_transaction_has_postings()
+RETURNS TRIGGER LANGUAGE plpgsql AS $
+DECLARE
+    posting_count BIGINT;
+    transaction_total BIGINT;
+BEGIN
+    SELECT COUNT(*), COALESCE(SUM(delta_nx), 0)
+      INTO posting_count, transaction_total
+      FROM nx_ledger_entries
+     WHERE transaction_id = NEW.id;
+
+    IF posting_count < 2 OR transaction_total <> 0 THEN
+        RAISE EXCEPTION
+            'NX transaction % requires at least two balanced postings (count=%, sum=%)',
+            NEW.id, posting_count, transaction_total;
+    END IF;
+    RETURN NULL;
+END;
+$;
+
+DROP TRIGGER IF EXISTS nx_transaction_requires_postings ON nx_transactions;
+CREATE CONSTRAINT TRIGGER nx_transaction_requires_postings
+AFTER INSERT ON nx_transactions
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW EXECUTE FUNCTION ensure_nx_transaction_has_postings();
+
 -- Every ledger row updates its cached wallet balance atomically.
 CREATE OR REPLACE FUNCTION apply_nx_ledger_entry()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$

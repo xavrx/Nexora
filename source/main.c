@@ -6,6 +6,7 @@
 #include <string.h>
 #include <sys/stat.h>
 #include "net.h"
+#include <3ds/applets/swkbd.h>
 
 typedef enum {
     PAGE_HOME, PAGE_GAMES, PAGE_AVATAR, PAGE_FRIENDS, PAGE_SETTINGS,
@@ -114,6 +115,10 @@ int main(void) {
     bool api_checked = false;
     bool api_ok = false;
     u32 api_http_status = 0;
+    char session_token[96] = {0};
+    char signed_in_username[32] = {0};
+    char account_status[128] = "Not signed in";
+    bool signed_in = false;
 
     // Local demo data only. No online account or economy is connected.
     uint32_t nx_balance = 250;
@@ -198,6 +203,50 @@ int main(void) {
                 api_checked = true;
                 api_ok = nexora_net_health(api_health_response, sizeof(api_health_response), &api_http_status);
             }
+            if (kDown & KEY_X) {
+                char login[80] = {0}, password[128] = {0};
+                SwkbdState keyboard;
+                swkbdInit(&keyboard, SWKBD_TYPE_NORMAL, 2, 79);
+                swkbdSetHintText(&keyboard, "Username or email");
+                if (swkbdInputText(&keyboard, login, sizeof(login)) == SWKBD_BUTTON_RIGHT) {
+                    swkbdInit(&keyboard, SWKBD_TYPE_NORMAL, 2, 127);
+                    swkbdSetPasswordMode(&keyboard, SWKBD_PASSWORD_HIDE);
+                    swkbdSetHintText(&keyboard, "Password");
+                    if (swkbdInputText(&keyboard, password, sizeof(password)) == SWKBD_BUTTON_RIGHT) {
+                        signed_in = nexora_api_login(login, password, session_token, sizeof(session_token), signed_in_username, sizeof(signed_in_username));
+                        snprintf(account_status, sizeof(account_status), "%s", signed_in ? "Signed in successfully" : "Login failed; check server and credentials");
+                    }
+                }
+                memset(password, 0, sizeof(password));
+            }
+            if (kDown & KEY_Y) {
+                char username[32] = {0}, email[96] = {0}, password[128] = {0};
+                SwkbdState keyboard;
+                swkbdInit(&keyboard, SWKBD_TYPE_NORMAL, 2, 24);
+                swkbdSetHintText(&keyboard, "Choose username");
+                if (swkbdInputText(&keyboard, username, sizeof(username)) == SWKBD_BUTTON_RIGHT) {
+                    swkbdInit(&keyboard, SWKBD_TYPE_NORMAL, 2, 95);
+                    swkbdSetHintText(&keyboard, "Email address");
+                    if (swkbdInputText(&keyboard, email, sizeof(email)) == SWKBD_BUTTON_RIGHT) {
+                        swkbdInit(&keyboard, SWKBD_TYPE_NORMAL, 2, 127);
+                        swkbdSetPasswordMode(&keyboard, SWKBD_PASSWORD_HIDE);
+                        swkbdSetHintText(&keyboard, "Password (12+ characters)");
+                        if (swkbdInputText(&keyboard, password, sizeof(password)) == SWKBD_BUTTON_RIGHT) {
+                            signed_in = nexora_api_register(username, email, password, session_token, sizeof(session_token));
+                            if (signed_in) snprintf(signed_in_username, sizeof(signed_in_username), "%s", username);
+                            snprintf(account_status, sizeof(account_status), "%s", signed_in ? "Account created and signed in" : "Registration failed; check fields and server");
+                        }
+                    }
+                }
+                memset(password, 0, sizeof(password));
+            }
+            if ((kDown & KEY_L) && signed_in) {
+                nexora_api_logout(session_token);
+                memset(session_token, 0, sizeof(session_token));
+                signed_in = false;
+                signed_in_username[0] = 0;
+                snprintf(account_status, sizeof(account_status), "Signed out");
+            }
             if (kDown & KEY_B) page = PAGE_HOME;
         } else if (page == PAGE_TEST) {
             circlePosition circle;
@@ -266,12 +315,14 @@ int main(void) {
             printf("\x1b[21;1H+---------------------------------------+");
             printf("\x1b[23;1H[A] Jump    [B] Back");
         } else if (page == PAGE_ONLINE) {
-            printf("\\x1b[5;1HServer URL file: sdmc:/3ds/Nexora/server.txt");
-            printf("\\x1b[7;1H[A] Test API connection");
-            if (!api_checked) printf("\\x1b[10;1HStatus: NOT TESTED");
-            else printf("\\x1b[10;1HStatus: %s (HTTP %lu)", api_ok ? "ONLINE" : "OFFLINE", (unsigned long)api_http_status);
-            printf("\\x1b[12;1H%s", api_health_response[0] ? api_health_response : "Configure the server URL on the SD card.");
-            printf("\\x1b[23;1H[B] Back to Home");
+            printf("\x1b[5;1HServer URL: sdmc:/3ds/Nexora/server.txt");
+            printf("\x1b[7;1H[A] Test server [X] Sign in [Y] Register");
+            if (!api_checked) printf("\x1b[9;1HAPI: NOT TESTED");
+            else printf("\x1b[9;1HAPI: %s (HTTP %lu)", api_ok ? "ONLINE" : "OFFLINE", (unsigned long)api_http_status);
+            printf("\x1b[11;1HAccount: %s", signed_in ? signed_in_username : "Not signed in");
+            printf("\x1b[13;1H%s", account_status);
+            printf("\x1b[16;1H%s", api_health_response[0] ? api_health_response : "Set server.txt to your HTTPS API base URL.");
+            printf("\x1b[23;1H[L] Sign out [B] Back to Home");
         } else if (page == PAGE_EDITOR || page == PAGE_TEST) {
             printf("\x1b[5;1HObjects: %u / %u", scene_count, MAX_SCENE_OBJECTS);
             printf("\x1b[6;1H+---------------------------------------+");

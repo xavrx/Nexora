@@ -1,6 +1,6 @@
 # Nexora NEX game package format
 
-NEX is the native beta game package interpreted by the Nintendo Nexora 2D runtime. It is not a CIA installer and it does not execute arbitrary ARM binaries.
+NEX is the native beta game package interpreted by the Nintendo Nexora runtime. Version 1 is 2D; version 2 adds depth-aware scene placement. It is not a CIA installer and it does not execute arbitrary ARM binaries.
 
 ## Binary layouts
 

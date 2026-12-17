@@ -7,16 +7,8 @@
 #include <sys/stat.h>
 
 typedef enum {
-    PAGE_HOME,
-    PAGE_GAMES,
-    PAGE_AVATAR,
-    PAGE_FRIENDS,
-    PAGE_SETTINGS,
-    PAGE_CREATOR,
-    PAGE_EDITOR,
-    PAGE_TEST,
-    PAGE_REVIEW,
-    PAGE_DEV
+    PAGE_HOME, PAGE_GAMES, PAGE_AVATAR, PAGE_FRIENDS, PAGE_SETTINGS,
+    PAGE_CREATOR, PAGE_EDITOR, PAGE_TEST, PAGE_REVIEW, PAGE_DEV
 } Page;
 
 typedef enum { OBJ_PLAYER, OBJ_PLATFORM, OBJ_COIN, OBJ_ENEMY } ObjectType;
@@ -26,6 +18,12 @@ typedef struct { int x, y; ObjectType type; } SceneObject;
 static SceneObject scene_objects[MAX_SCENE_OBJECTS];
 static unsigned int scene_count = 0;
 static unsigned int selected_object = 0;
+
+static const char *genres[] = {
+    "Car soccer", "Football", "Racing", "Platformer",
+    "Adventure", "Puzzle", "Simulation", "Strategy"
+};
+#define GENRE_COUNT (sizeof(genres) / sizeof(genres[0]))
 
 static const char *object_name(ObjectType type) {
     switch (type) {
@@ -39,17 +37,43 @@ static char object_symbol(ObjectType type) {
     switch (type) {
         case OBJ_PLAYER: return '@';
         case OBJ_PLATFORM: return '=';
-        case OBJ_COIN: return '
-    "Car soccer",
-    "Football",
-    "Racing",
-    "Platformer",
-    "Adventure",
-    "Puzzle",
-    "Simulation",
-    "Strategy"
-};
-#define GENRE_COUNT (sizeof(genres) / sizeof(genres[0]))
+        case OBJ_COIN: return 'C';
+        default: return 'E';
+    }
+}
+static void editor_default_scene(void) {
+    scene_count = 4;
+    scene_objects[0] = (SceneObject){5, 9, OBJ_PLAYER};
+    scene_objects[1] = (SceneObject){12, 11, OBJ_PLATFORM};
+    scene_objects[2] = (SceneObject){22, 8, OBJ_COIN};
+    scene_objects[3] = (SceneObject){31, 10, OBJ_ENEMY};
+    selected_object = 0;
+}
+static bool editor_save(void) {
+    mkdir("sdmc:/3ds", 0777);
+    mkdir("sdmc:/3ds/Nexora", 0777);
+    FILE *file = fopen("sdmc:/3ds/Nexora/scene.dat", "wb");
+    if (!file) return false;
+    uint32_t magic = SCENE_MAGIC;
+    bool ok = fwrite(&magic, sizeof(magic), 1, file) == 1 &&
+              fwrite(&scene_count, sizeof(scene_count), 1, file) == 1 &&
+              fwrite(scene_objects, sizeof(SceneObject), scene_count, file) == scene_count;
+    fclose(file);
+    return ok;
+}
+static bool editor_load(void) {
+    FILE *file = fopen("sdmc:/3ds/Nexora/scene.dat", "rb");
+    if (!file) return false;
+    uint32_t magic = 0;
+    unsigned int count = 0;
+    bool ok = fread(&magic, sizeof(magic), 1, file) == 1 &&
+              fread(&count, sizeof(count), 1, file) == 1 &&
+              magic == SCENE_MAGIC && count > 0 && count <= MAX_SCENE_OBJECTS &&
+              fread(scene_objects, sizeof(SceneObject), count, file) == count;
+    fclose(file);
+    if (ok) { scene_count = count; selected_object = 0; }
+    return ok;
+}
 
 static const char *page_name(Page page) {
     switch (page) {
@@ -228,6 +252,31 @@ int main(void) {
             }
             printf("\x1b[21;1H+---------------------------------------+");
             printf("\x1b[23;1H[A] Jump    [B] Back");
+        } else if (page == PAGE_EDITOR || page == PAGE_TEST) {
+            printf("\x1b[5;1HObjects: %u / %u", scene_count, MAX_SCENE_OBJECTS);
+            printf("\x1b[6;1H+---------------------------------------+");
+            for (int row = 0; row < 13; row++) {
+                printf("\x1b[%d;1H|", 7 + row);
+                for (int col = 0; col < 39; col++) {
+                    char symbol = ' ';
+                    for (unsigned int i = 0; i < scene_count; i++) {
+                        if (scene_objects[i].x == col && scene_objects[i].y == row) {
+                            symbol = object_symbol(scene_objects[i].type);
+                            if (page == PAGE_EDITOR && i == selected_object) symbol = '*';
+                        }
+                    }
+                    putchar(symbol);
+                }
+                printf("|");
+            }
+            printf("\x1b[21;1H+---------------------------------------+");
+            if (page == PAGE_EDITOR) {
+                printf("\x1b[22;1HSelected: %s [R] Next [Y] Type", object_name(scene_objects[selected_object].type));
+                printf("\x1b[23;1HArrows move [A] Add [X] Delete [L] Save [START] Test [B] Back");
+            } else {
+                printf("\x1b[22;1HPlaytest: Circle Pad moves the player.");
+                printf("\x1b[23;1H[B] Return to editor");
+            }
         } else if (page == PAGE_CREATOR) {
             printf("\x1b[5;1HCreate a game submission (local preview)");
             printf("\x1b[7;1HDraft title: My Nexora Game");
@@ -235,6 +284,7 @@ int main(void) {
             printf("\x1b[11;1H< %s >", genres[selected_genre]);
             printf("\x1b[14;1HGenre does not determine approval.");
             printf("\x1b[16;1H[A] Run local submission preview");
+            printf("\x1b[17;1H[X] Open editable 2D Scene Editor");
             printf("\x1b[18;1H[B] Back to Home");
             printf("\x1b[21;1H[R] Creator Studio is user-made content.");
         } else if (page == PAGE_REVIEW) {

@@ -5,10 +5,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include "net.h"
 
 typedef enum {
     PAGE_HOME, PAGE_GAMES, PAGE_AVATAR, PAGE_FRIENDS, PAGE_SETTINGS,
-    PAGE_CREATOR, PAGE_EDITOR, PAGE_TEST, PAGE_REVIEW, PAGE_DEV
+    PAGE_CREATOR, PAGE_EDITOR, PAGE_TEST, PAGE_ONLINE, PAGE_REVIEW, PAGE_DEV
 } Page;
 
 typedef enum { OBJ_PLAYER, OBJ_PLATFORM, OBJ_COIN, OBJ_ENEMY } ObjectType;
@@ -84,6 +85,7 @@ static const char *page_name(Page page) {
         case PAGE_CREATOR: return "Creator Studio";
         case PAGE_EDITOR: return "2D Scene Editor";
         case PAGE_TEST: return "Scene Playtest";
+        case PAGE_ONLINE: return "Nexora Online";
         case PAGE_REVIEW: return "Submission review";
         case PAGE_DEV: return "Developer";
         default: return "Nexora";
@@ -108,6 +110,10 @@ int main(void) {
 
     editor_default_scene();
     editor_load();
+    char api_health_response[256] = {0};
+    bool api_checked = false;
+    bool api_ok = false;
+    u32 api_http_status = 0;
 
     // Local demo data only. No online account or economy is connected.
     uint32_t nx_balance = 250;
@@ -187,6 +193,12 @@ int main(void) {
             if (kDown & KEY_L) editor_save();
             if (kDown & KEY_START) page = PAGE_TEST;
             if (kDown & KEY_B) page = PAGE_CREATOR;
+        } else if (page == PAGE_ONLINE) {
+            if (kDown & KEY_A) {
+                api_checked = true;
+                api_ok = nexora_net_health(api_health_response, sizeof(api_health_response), &api_http_status);
+            }
+            if (kDown & KEY_B) page = PAGE_HOME;
         } else if (page == PAGE_TEST) {
             circlePosition circle;
             hidCircleRead(&circle);
@@ -219,6 +231,7 @@ int main(void) {
             if (kDown & KEY_Y) page = PAGE_SETTINGS;
             if (kDown & KEY_R) page = PAGE_CREATOR;
             if (kDown & KEY_L) page = PAGE_HOME;
+            if (kDown & KEY_SELECT) page = PAGE_ONLINE;
             if (kDown & KEY_START) break;
         }
 
@@ -252,6 +265,13 @@ int main(void) {
             }
             printf("\x1b[21;1H+---------------------------------------+");
             printf("\x1b[23;1H[A] Jump    [B] Back");
+        } else if (page == PAGE_ONLINE) {
+            printf("\\x1b[5;1HServer URL file: sdmc:/3ds/Nexora/server.txt");
+            printf("\\x1b[7;1H[A] Test API connection");
+            if (!api_checked) printf("\\x1b[10;1HStatus: NOT TESTED");
+            else printf("\\x1b[10;1HStatus: %s (HTTP %lu)", api_ok ? "ONLINE" : "OFFLINE", (unsigned long)api_http_status);
+            printf("\\x1b[12;1H%s", api_health_response[0] ? api_health_response : "Configure the server URL on the SD card.");
+            printf("\\x1b[23;1H[B] Back to Home");
         } else if (page == PAGE_EDITOR || page == PAGE_TEST) {
             printf("\x1b[5;1HObjects: %u / %u", scene_count, MAX_SCENE_OBJECTS);
             printf("\x1b[6;1H+---------------------------------------+");
@@ -313,6 +333,7 @@ int main(void) {
         gspWaitForVBlank();
     }
 
+    nexora_net_exit();
     gfxExit();
     return 0;
 }

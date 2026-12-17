@@ -9,15 +9,31 @@ typedef enum {
     PAGE_AVATAR,
     PAGE_FRIENDS,
     PAGE_SETTINGS,
+    PAGE_CREATOR,
+    PAGE_REVIEW,
     PAGE_DEV
 } Page;
 
+static const char *genres[] = {
+    "Car soccer",
+    "Football",
+    "Racing",
+    "Platformer",
+    "Adventure",
+    "Puzzle",
+    "Simulation",
+    "Strategy"
+};
+#define GENRE_COUNT (sizeof(genres) / sizeof(genres[0]))
+
 static const char *page_name(Page page) {
     switch (page) {
-        case PAGE_GAMES: return "Games";
+        case PAGE_GAMES: return "Discover games";
         case PAGE_AVATAR: return "Avatar";
         case PAGE_FRIENDS: return "Friends";
         case PAGE_SETTINGS: return "Settings";
+        case PAGE_CREATOR: return "Creator Studio";
+        case PAGE_REVIEW: return "Submission review";
         case PAGE_DEV: return "Developer";
         default: return "Nexora";
     }
@@ -39,10 +55,15 @@ int main(void) {
     bool jumping = false;
     int jump_frames = 0;
 
-    // Local-only test wallet. This is not connected to an online economy.
+    // Local demo data only. No online account or economy is connected.
     uint32_t nx_balance = 250;
     bool nx_unlimited = false;
     bool secret_combo_latched = false;
+
+    // Creator workflow preview: draft -> local checks -> review result.
+    unsigned int selected_genre = 0;
+    bool submission_created = false;
+    bool local_checks_passed = false;
 
     while (aptMainLoop()) {
         hidScanInput();
@@ -88,17 +109,32 @@ int main(void) {
                 if (jump_frames == 0) jumping = false;
             }
             if (kDown & KEY_B) page = PAGE_HOME;
+        } else if (page == PAGE_CREATOR) {
+            if (kDown & KEY_LEFT)
+                selected_genre = (selected_genre + GENRE_COUNT - 1) % GENRE_COUNT;
+            if (kDown & KEY_RIGHT)
+                selected_genre = (selected_genre + 1) % GENRE_COUNT;
+            if (kDown & KEY_A) {
+                submission_created = true;
+                local_checks_passed = true;
+                page = PAGE_REVIEW;
+            }
+            if (kDown & KEY_B) page = PAGE_HOME;
+        } else if (page == PAGE_REVIEW) {
+            if (kDown & KEY_A) page = PAGE_CREATOR;
+            if (kDown & KEY_B) page = PAGE_HOME;
         } else {
             if (kDown & KEY_A) page = PAGE_GAMES;
             if (kDown & KEY_B) page = PAGE_AVATAR;
             if (kDown & KEY_X) page = PAGE_FRIENDS;
             if (kDown & KEY_Y) page = PAGE_SETTINGS;
+            if (kDown & KEY_R) page = PAGE_CREATOR;
             if (kDown & KEY_L) page = PAGE_HOME;
             if (kDown & KEY_START) break;
         }
 
         consoleClear();
-        printf("\x1b[1;1HNEXORA 0.3.0 - BETA FOUNDATION");
+        printf("\x1b[1;1HNEXORA 0.4.0 - CREATOR PREVIEW");
         printf("\x1b[3;1H%s", page_name(page));
 
         if (page == PAGE_DEV) {
@@ -108,11 +144,10 @@ int main(void) {
             printf("\x1b[10;1HTest wallet: %s", nx_unlimited ? "UNLIMITED" : "LOCAL ONLY");
             if (!nx_unlimited)
                 printf("\x1b[11;1HBalance: %lu NX", (unsigned long)nx_balance);
-            printf("\x1b[14;1HThis panel affects this local test build only.");
-            printf("\x1b[15;1HIt cannot grant online currency or gifts.");
+            printf("\x1b[14;1HLocal test only; no online wallet access.");
             printf("\x1b[17;1H[B] Back to Home");
         } else if (page == PAGE_GAMES) {
-            printf("\x1b[5;1HMove with the CIRCLE PAD");
+            printf("\x1b[5;1HPlayable prototype: Circle Pad movement");
             printf("\x1b[6;1H+---------------------------------------+");
             for (int row = 0; row < 13; row++) {
                 printf("\x1b[%d;1H|", 7 + row);
@@ -127,17 +162,35 @@ int main(void) {
                 printf("|");
             }
             printf("\x1b[21;1H+---------------------------------------+");
-            printf("\x1b[23;1H[A] Jump    [B] Back to Home");
+            printf("\x1b[23;1H[A] Jump    [B] Back");
+        } else if (page == PAGE_CREATOR) {
+            printf("\x1b[5;1HCreate a game submission (local preview)");
+            printf("\x1b[7;1HDraft title: My Nexora Game");
+            printf("\x1b[9;1HChoose a genre with LEFT / RIGHT:");
+            printf("\x1b[11;1H< %s >", genres[selected_genre]);
+            printf("\x1b[14;1HGenre does not determine approval.");
+            printf("\x1b[16;1H[A] Run local submission preview");
+            printf("\x1b[18;1H[B] Back to Home");
+            printf("\x1b[21;1H[R] Creator Studio is user-made content.");
+        } else if (page == PAGE_REVIEW) {
+            printf("\x1b[5;1HSubmission: My Nexora Game");
+            printf("\x1b[7;1HGenre: %s", genres[selected_genre]);
+            printf("\x1b[9;1HLocal preview checks:");
+            printf("\x1b[11;1H[OK] Draft metadata present");
+            printf("\x1b[12;1H[OK] Genre accepted neutrally");
+            printf("\x1b[13;1H[OK] Demo package state");
+            printf("\x1b[16;1HPREVIEW RESULT: %s", local_checks_passed ? "READY FOR SERVER REVIEW" : "NOT CHECKED");
+            printf("\x1b[19;1HThis is NOT the online moderation bot.");
+            printf("\x1b[21;1H[A] Edit draft    [B] Home");
         } else {
-            printf("\x1b[5;1H[A] Games - Circle Pad movement test");
+            printf("\x1b[5;1H[A] Discover / movement test");
             printf("\x1b[6;1H[B] Avatar");
             printf("\x1b[7;1H[X] Friends");
             printf("\x1b[8;1H[Y] Settings");
-            printf("\x1b[9;1H[L] Home");
-            printf("\x1b[10;1H[START] Exit");
+            printf("\x1b[9;1H[R] Creator Studio");
+            printf("\x1b[10;1H[L] Home    [START] Exit");
             printf("\x1b[13;1HLocal NX test balance: %lu", (unsigned long)nx_balance);
-            printf("\x1b[14;1HOnline accounts, cloud saves and purchases");
-            printf("\x1b[15;1Hare not connected in this prototype.");
+            printf("\x1b[15;1HOnline services are not connected yet.");
         }
 
         gfxFlushBuffers();

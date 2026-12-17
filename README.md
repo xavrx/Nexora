@@ -7,12 +7,13 @@ Nexora is a creator-first game platform prototype for the New Nintendo 3DS famil
 The current branch contains an early native Nintendo client prototype and a Node.js/PostgreSQL backend implementation with:
 - Home navigation for Discover, Avatar, Friends and Settings.
 - A small playable movement test using the Circle Pad and A to jump.
-- A Creator Studio preview opened with R from Home.
+- A Creator Studio entry opened with R from Home, including an editable 2D scene editor with object move/add/delete/type-change, SD save/load and Circle Pad playtest.
+- Nintendo online screen with API health check, account registration/login/logout and catalog retrieval.
 - A genre selector for car soccer, football, racing, platformer, adventure, puzzle, simulation and strategy.
 - A local submission-review preview that demonstrates genre-neutral handling.
 - A local-only NX test wallet and developer test panel.
 
-The current Creator Studio is still a local preview. The backend now has account, draft, upload-intent, submission, moderation, publication, catalog, download, NX gift, event and friend API routes, but these services are not deployed or connected to the 3DS client yet.
+The 2D editor is an early local scene prototype, not the finished 2D/3D Creator Studio. The 3DS client is partially connected to the API for account access and catalog requests. The API server now implements drafts, uploads, submissions, moderation, publication, downloads, NX economy, contests, friendships and multiplayer rooms, but it is not deployed to a live host.
 
 ## Product rule: creators make the games
 
@@ -24,12 +25,12 @@ A game is not rejected merely because it belongs to a familiar genre such as car
 
 - Full 2D/3D Creator Studio with editable scene objects.
 - Server-backed AI scene editing and asset generation.
-- Secure user accounts, authentication and cloud saves.
-- Upload service, package scanning, moderation bot and human appeals.
-- Public catalog, game versioning, creator dashboards and reporting.
+- Cloud saves, account recovery and complete account/profile integration (registration and sign-in are implemented).
+- 3DS upload/publishing integration, automated package scanning, moderation bot and expanded human-review operations (server upload and appeal routes exist).
+- Full 3DS catalog/download integration, creator dashboards and reporting (catalog retrieval is connected; server routes for versioning and reports exist).
 - Server-authoritative NX ledger, game/asset purchases, administrator-only gifts and grants, contest creation/judging/rewards, and multiplayer room relay.
 
-These services are under active beta implementation. The 3DS client still needs account screens, online service integration, a full production-ready 2D/3D Creator Studio and game-session integration. Advanced AI scene editing, payment-provider integration, automated package scanning and production deployment remain unfinished.
+The Nintendo client now has initial account and catalog API integration. Remaining work includes a full production-ready 2D/3D Creator Studio, game-session integration, cloud saves, automated scanning, AI-assisted editable scene creation and production deployment. Advanced AI scene editing, payment-provider integration, automated package scanning and production deployment remain unfinished.
 
 ## Security and economy
 
@@ -42,7 +43,7 @@ GitHub Actions is configured to build and package the 3DS client as a CIA. A CIA
 
 ## Backend contract
 
-A versioned draft API contract now documents identity, creator uploads, immutable review versions, moderation appeals, catalog publication, the server-authoritative NX ledger, recurring events, authorization boundaries and minimum launch tests. It is a specification only; these services are not deployed yet. See [Platform API Contract](docs/PLATFORM_API_CONTRACT.md), [Security Threat Model](docs/SECURITY_THREAT_MODEL.md) and the [Backend Schema Notes](backend/README.md).
+The API contract documents identity, uploads, immutable submissions, moderation, catalog, NX, events, authorization and launch tests. The backend code and schema now implement a beta foundation, but they are not deployed yet. See [Platform API Contract](docs/PLATFORM_API_CONTRACT.md), [Security Threat Model](docs/SECURITY_THREAT_MODEL.md) and the [Backend Schema Notes](backend/README.md).
 
 ## Beta scope
 

@@ -28,6 +28,12 @@ LDFLAGS = -specs=3dsx.specs -g -Wl,-Map,$(notdir $*.map)
 LIBS := -lctru -lm
 LIBDIRS := $(CTRULIB)
 
+# This compact Makefile does not include the full template rules that
+# normally derive LIBPATHS and INCLUDE from LIBDIRS.
+INCLUDE := -I$(CTRULIB)/include
+LIBPATHS := -L$(CTRULIB)/lib
+CFLAGS += $(INCLUDE)
+
 # Link through the ARM GCC driver so -specs and architecture flags are handled correctly.
 LD := $(CC)
 

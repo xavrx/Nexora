@@ -158,9 +158,14 @@ app.get("/api/v1/catalog/games",async req=>{
   const r=await pool.query("SELECT g.id,g.slug,g.title,g.price_nx,g.published_at,u.username AS creator,d.description,d.genre,gv.version_label FROM published_games g JOIN users u ON u.id=g.creator_id JOIN submissions s ON s.id=g.submission_id JOIN creator_drafts d ON d.id=s.draft_id LEFT JOIN game_versions gv ON gv.submission_id=s.id WHERE g.visibility='public' AND ($1='' OR g.title ILIKE '%'||$1||'%' OR d.genre ILIKE '%'||$1||'%') ORDER BY g.published_at DESC LIMIT $2",[q,limit]); return {items:r.rows};
 });
 app.get("/api/v1/catalog/games/:id/download",{preHandler:auth},async req=>{
-  const r=await pool.query("SELECT s.package_object_key FROM published_games g JOIN submissions s ON s.id=g.submission_id WHERE (g.id::text=$1 OR g.slug=$1) AND g.visibility='public'",[req.params.id]);
+  const r=await pool.query("SELECT g.id,g.creator_id,g.price_nx,s.package_object_key FROM published_games g JOIN submissions s ON s.id=g.submission_id WHERE (g.id::text=$1 OR g.slug=$1) AND g.visibility='public'",[req.params.id]);
   if(!r.rowCount) error(404,"GAME_NOT_FOUND","Game not found.");
-  const url=await getSignedUrl(s3,new GetObjectCommand({Bucket:bucket,Key:r.rows[0].package_object_key}),{expiresIn:300});
+  const game=r.rows[0];
+  if(Number(game.price_nx)>0 && game.creator_id!==req.account.id) {
+    const owned=await pool.query("SELECT id FROM game_purchases WHERE buyer_id=$1 AND game_id=$2",[req.account.id,game.id]);
+    if(!owned.rowCount) error(403,"PURCHASE_REQUIRED","Purchase this game before downloading it.");
+  }
+  const url=await getSignedUrl(s3,new GetObjectCommand({Bucket:bucket,Key:game.package_object_key}),{expiresIn:300});
   return {download_url:url,expires_in_seconds:300};
 });
 app.get("/api/v1/catalog/games/:id",async req=>{
@@ -180,7 +185,7 @@ app.patch("/api/v1/creator/games/:id/price",{preHandler:auth},async req=>{
 });
 app.post("/api/v1/creator/assets",{preHandler:auth},async req=>{
   const b=req.body||{};
-  if(typeof b.submission_id!=="string" || typeof b.title!=="string" || b.title.trim().length<1 || b.title.length>80 || !Number.isSafeInteger(b.price_nx) || b.price_nx<0 || b.price_nx>1000000) error(400,"INVALID_ASSET","An approved submission, title and valid NX price are required.");
+  if(typeof b.submission_id!=="string" || typeof b.title!=="string" || b.title.trim().length<1 || b.title.length>80 || !Number.isSafeInteger(b.price_nx) || b.price_nx<1 || b.price_nx>1000000) error(400,"INVALID_ASSET","An approved submission, title and valid NX price are required.");
   const s=await pool.query("SELECT package_object_key,package_sha256 FROM submissions WHERE id=$1 AND creator_id=$2 AND state IN ('approved','published')",[b.submission_id,req.account.id]);
   if(!s.rowCount) error(403,"ASSET_SOURCE_NOT_APPROVED","Assets must come from your approved submission.");
   const r=await pool.query("INSERT INTO marketplace_assets(creator_id,title,description,object_key,package_sha256,price_nx,status) VALUES($1,$2,$3,$4,$5,$6,'pending') RETURNING id,title,price_nx,status",[req.account.id,b.title.trim(),String(b.description||"").slice(0,2000),s.rows[0].package_object_key,s.rows[0].package_sha256,b.price_nx]);
@@ -217,6 +222,16 @@ app.post("/api/v1/catalog/games/:id/purchase",{preHandler:auth},async req=>{
     await c.query("INSERT INTO game_purchases(buyer_id,game_id,transaction_id) VALUES($1,$2,$3)",[req.account.id,g.id,tx.rows[0].id]);
     await c.query("COMMIT");return {owned:true,game_id:g.id,paid_nx:Number(g.price_nx)};
   }catch(e){await c.query("ROLLBACK");if(e.code==="23505")error(409,"PURCHASE_REPLAY","This idempotency key has already been used.");throw e;}finally{c.release();}
+});
+app.get("/api/v1/marketplace/assets/:id/download",{preHandler:auth},async req=>{
+  const a=await pool.query("SELECT id,creator_id,object_key FROM marketplace_assets WHERE id=$1 AND status='approved'",[req.params.id]);
+  if(!a.rowCount)error(404,"ASSET_NOT_FOUND","Approved asset not found.");
+  if(a.rows[0].creator_id!==req.account.id){
+    const owned=await pool.query("SELECT id FROM marketplace_purchases WHERE buyer_id=$1 AND asset_id=$2",[req.account.id,req.params.id]);
+    if(!owned.rowCount)error(403,"PURCHASE_REQUIRED","Purchase this asset before downloading it.");
+  }
+  const url=await getSignedUrl(s3,new GetObjectCommand({Bucket:bucket,Key:a.rows[0].object_key}),{expiresIn:300});
+  return {download_url:url,expires_in_seconds:300};
 });
 app.post("/api/v1/marketplace/assets/:id/purchase",{preHandler:auth},async req=>{
   const key=req.headers["idempotency-key"];

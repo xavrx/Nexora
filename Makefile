@@ -26,7 +26,7 @@ LIBS := -lctru -lm
 
 # Include the official rules before resolving libctru paths.
 include $(DEVKITPRO)/devkitARM/3ds_rules
-LIBDIRS := $(CTRULIB)
+LIBDIRS := $(DEVKITPRO)/libctru
 
 ifneq ($(BUILD),$(notdir $(CURDIR)))
 export OUTPUT := $(CURDIR)/$(TARGET)

@@ -328,7 +328,7 @@ int main(void) {
             else printf("\x1b[9;1HAPI: %s (HTTP %lu)", api_ok ? "ONLINE" : "OFFLINE", (unsigned long)api_http_status);
             printf("\x1b[11;1HAccount: %s", signed_in ? signed_in_username : "Not signed in");
             printf("\x1b[13;1H%s", account_status);
-            printf("\x1b[16;1H%s", api_health_response[0] ? api_health_response : "Set server.txt to your HTTPS API base URL.");
+            printf("\x1b[16;1H%s", catalog_loaded ? catalog_response : (api_health_response[0] ? api_health_response : "Set server.txt to your HTTPS API base URL."));
             printf("\x1b[23;1H[L] Sign out [B] Back to Home");
         } else if (page == PAGE_EDITOR || page == PAGE_TEST) {
             printf("\x1b[5;1HObjects: %u / %u", scene_count, MAX_SCENE_OBJECTS);

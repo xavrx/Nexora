@@ -70,6 +70,9 @@ static bool api_request(HTTPC_RequestMethod method, const char *path, const char
 bool nexora_net_health(char *response, size_t capacity, u32 *http_status) {
     return api_request(HTTPC_METHOD_GET, "/health", NULL, NULL, response, capacity, http_status);
 }
+bool nexora_api_get(const char *path, const char *token, char *response, size_t capacity, u32 *http_status) {
+    return api_request(HTTPC_METHOD_GET, path, NULL, token, response, capacity, http_status);
+}
 bool nexora_api_post_json(const char *path, const char *json, const char *token,
                           char *response, size_t capacity, u32 *http_status) {
     return api_request(HTTPC_METHOD_POST, path, json, token, response, capacity, http_status);

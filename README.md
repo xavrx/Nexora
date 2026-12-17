@@ -28,7 +28,7 @@ A game is not rejected merely because it belongs to a familiar genre such as car
 - Cloud saves, account recovery and complete account/profile integration (registration and sign-in are implemented).
 - 3DS upload/publishing integration, automated package scanning, moderation bot and expanded human-review operations (server upload and appeal routes exist).
 - Full 3DS catalog/download integration, creator dashboards and reporting (catalog retrieval is connected; server routes for versioning and reports exist).
-- Server-authoritative NX ledger, game/asset purchases, administrator-only gifts and grants, contest creation/judging/rewards, and multiplayer room relay.
+- Server-authoritative NX ledger, game/asset purchases, administrator-only gifts and grants, contest creation/judging/rewards, multiplayer room relay and revision-safe cloud saves.
 
 The Nintendo client now has initial account and catalog API integration. Remaining work includes a full production-ready 2D/3D Creator Studio, game-session integration, cloud saves, automated scanning, AI-assisted editable scene creation and production deployment. Advanced AI scene editing, payment-provider integration, automated package scanning and production deployment remain unfinished.
 

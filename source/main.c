@@ -108,7 +108,7 @@ static const char *page_name(Page page) {
         case PAGE_FRIENDS: return "Friends";
         case PAGE_SETTINGS: return "Settings";
         case PAGE_CREATOR: return "Creator Studio";
-        case PAGE_EDITOR: return "2D Scene Editor";
+        case PAGE_EDITOR: return "2D / Depth Scene Editor";
         case PAGE_TEST: return "Scene Playtest";
         case PAGE_ONLINE: return "Nexora Online";
         case PAGE_REVIEW: return "Submission review";

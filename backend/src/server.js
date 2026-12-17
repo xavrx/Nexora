@@ -381,6 +381,31 @@ app.post("/api/v1/events/:id/entries",{preHandler:auth},async req=>{
   const s=await pool.query("SELECT id FROM submissions WHERE id=$1 AND creator_id=$2 AND state IN ('approved','published')",[sid,req.account.id]); if(!s.rowCount) error(403,"SUBMISSION_NOT_ELIGIBLE","Only your approved submissions can enter.");
   try {const r=await pool.query("INSERT INTO event_entries(event_id,creator_id,submission_id) VALUES($1,$2,$3) RETURNING *",[req.params.id,req.account.id,sid]);return {entry:r.rows[0]};} catch(e){if(e.code==="23505") error(409,"ALREADY_ENTERED","Already entered.");throw e;}
 });
+app.get("/api/v1/games/:id/cloud-save",{preHandler:auth},async req=>{
+  const g=await pool.query("SELECT id,creator_id,price_nx FROM published_games WHERE id=$1 AND visibility='public'",[req.params.id]);
+  if(!g.rowCount)error(404,"GAME_NOT_FOUND","Game not found.");
+  if(Number(g.rows[0].price_nx)>0&&g.rows[0].creator_id!==req.account.id){
+    const owned=await pool.query("SELECT id FROM game_purchases WHERE buyer_id=$1 AND game_id=$2",[req.account.id,req.params.id]);
+    if(!owned.rowCount)error(403,"PURCHASE_REQUIRED","Purchase this game to access its cloud save.");
+  }
+  const r=await pool.query("SELECT save_data,revision,updated_at FROM game_cloud_saves WHERE user_id=$1 AND game_id=$2",[req.account.id,req.params.id]);
+  return {save:r.rows[0]||null};
+});
+app.put("/api/v1/games/:id/cloud-save",{preHandler:auth},async req=>{
+  const b=req.body||{};
+  if(!b.save_data || typeof b.save_data!=="object" || Array.isArray(b.save_data) || !Number.isSafeInteger(b.expected_revision) || b.expected_revision<0)error(400,"INVALID_CLOUD_SAVE","Save data object and expected_revision are required.");
+  const serialized=JSON.stringify(b.save_data);
+  if(Buffer.byteLength(serialized,"utf8")>32768)error(413,"CLOUD_SAVE_TOO_LARGE","Cloud save must be 32 KB or smaller.");
+  const g=await pool.query("SELECT id,creator_id,price_nx FROM published_games WHERE id=$1 AND visibility='public'",[req.params.id]);
+  if(!g.rowCount)error(404,"GAME_NOT_FOUND","Game not found.");
+  if(Number(g.rows[0].price_nx)>0&&g.rows[0].creator_id!==req.account.id){
+    const owned=await pool.query("SELECT id FROM game_purchases WHERE buyer_id=$1 AND game_id=$2",[req.account.id,req.params.id]);
+    if(!owned.rowCount)error(403,"PURCHASE_REQUIRED","Purchase this game to use cloud saves.");
+  }
+  const r=await pool.query("INSERT INTO game_cloud_saves(user_id,game_id,save_data,revision) VALUES($1,$2,$3::jsonb,1) ON CONFLICT(user_id,game_id) DO UPDATE SET save_data=EXCLUDED.save_data,revision=game_cloud_saves.revision+1,updated_at=now() WHERE game_cloud_saves.revision=$4 RETURNING revision,updated_at",[req.account.id,req.params.id,serialized,b.expected_revision]);
+  if(!r.rowCount)error(409,"SAVE_REVISION_CONFLICT","Cloud save changed on another device; reload before saving again.");
+  return {revision:r.rows[0].revision,updated_at:r.rows[0].updated_at};
+});
 app.post("/api/v1/catalog/games/:id/rooms",{preHandler:auth},async req=>{
   const max=Number(req.body?.max_players||4);
   if(!Number.isInteger(max)||max<2||max>8)error(400,"INVALID_ROOM_SIZE","Room size must be 2–8 players.");

@@ -1,0 +1,25 @@
+name: Schedule Nexora creator challenges
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  schedule-events:
+    if: \${{ secrets.NEXORA_DATABASE_URL != '' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: \${{ secrets.NEXORA_DATABASE_URL }}
+      NEXORA_EVENT_TIMEZONE: America/Panama
+      NEXORA_EVENT_REWARD_POOL_NX: "10000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --omit=dev
+      - run: node src/event-scheduler.js

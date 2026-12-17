@@ -16,7 +16,7 @@ typedef enum {
 typedef enum { OBJ_PLAYER, OBJ_PLATFORM, OBJ_COIN, OBJ_ENEMY } ObjectType;
 typedef struct { int x, y; ObjectType type; } SceneObject;
 #define MAX_SCENE_OBJECTS 24
-#define NEXORA_PACKAGE_MAGIC 0x4E455831u
+#define NEXORA_PACKAGE_MAGIC 0x3158454Eu
 #define NEXORA_PACKAGE_VERSION 1u
 typedef struct { uint32_t magic; uint16_t version; uint16_t object_count; } NexPackageHeader;
 static SceneObject scene_objects[MAX_SCENE_OBJECTS];

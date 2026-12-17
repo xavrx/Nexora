@@ -5,6 +5,7 @@ The backend is a Node.js API for the Nintendo Nexora beta. It is designed to run
 ## Included implementation
 
 - src/server.js: Fastify API with registration, Argon2id password hashing, opaque random bearer sessions stored as SHA-256 hashes, logout, and authenticated profile reads.
+- source/net.c and source/net.h: Nintendo HTTPC client for HTTPS API calls, account registration/login/logout and catalog requests. Configure its server base URL on the SD card.
 - Creator drafts, short-lived upload intents, server-side package size and SHA-256 verification, immutable submissions and version numbering.
 - Moderator queue and recorded decisions, creator appeals, approval-gated publication and a public catalog.
 - Time-limited authenticated package download URLs with ownership checks for paid content.

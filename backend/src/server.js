@@ -1,0 +1,203 @@
+import Fastify from "fastify";
+import cors from "@fastify/cors";
+import rateLimit from "@fastify/rate-limit";
+import argon2 from "argon2";
+import pg from "pg";
+import { randomBytes, createHash } from "node:crypto";
+import { S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+
+const { Pool } = pg;
+for (const key of ["DATABASE_URL","S3_BUCKET","S3_ACCESS_KEY","S3_SECRET_KEY"]) {
+  if (!process.env[key]) throw new Error("Missing environment variable: " + key);
+}
+const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 15 });
+const bucket = process.env.S3_BUCKET;
+const maxBytes = Number(process.env.MAX_PACKAGE_BYTES || 67108864);
+const sessionDays = Math.max(1, Math.min(90, Number(process.env.SESSION_TTL_DAYS || 30)));
+const s3 = new S3Client({
+  region: process.env.S3_REGION || "us-east-1",
+  endpoint: process.env.S3_ENDPOINT || undefined,
+  forcePathStyle: process.env.S3_FORCE_PATH_STYLE === "true",
+  credentials: { accessKeyId: process.env.S3_ACCESS_KEY, secretAccessKey: process.env.S3_SECRET_KEY }
+});
+const app = Fastify({ logger: true, bodyLimit: 1024 * 1024 });
+app.decorateRequest("account", null);
+await app.register(cors, { origin: (process.env.CORS_ORIGINS || "").split(",").filter(Boolean), credentials: true });
+await app.register(rateLimit, { max: 120, timeWindow: "1 minute" });
+const digest = value => createHash("sha256").update(value).digest();
+const tokenOf = req => (req.headers.authorization || "").startsWith("Bearer ") ? req.headers.authorization.slice(7).trim() : "";
+const error = (status, code, message) => { const e = new Error(message); e.statusCode = status; e.code = code; throw e; };
+const auth = async req => {
+  const token = tokenOf(req);
+  if (!token) error(401, "AUTH_REQUIRED", "Sign in to continue.");
+  const r = await pool.query("SELECT u.id,u.username,u.email,u.role FROM auth_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>now() AND u.status='active'", [digest(token)]);
+  if (!r.rowCount) error(401, "INVALID_SESSION", "Session is invalid or expired.");
+  req.account = r.rows[0];
+};
+const role = (...roles) => async req => { await auth(req); if (!roles.includes(req.account.role)) error(403,"FORBIDDEN","Your account cannot perform this action."); };
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,50) || "game";
+app.setErrorHandler((e,req,reply) => {
+  req.log.error(e);
+  const status = Number(e.statusCode) || 500;
+  reply.code(status).send({ error: { code: e.code || "INTERNAL_ERROR", message: status === 500 ? "The server could not complete the request." : e.message, request_id: req.id } });
+});
+
+app.get("/health", async () => { await pool.query("SELECT 1"); return { status:"ok", service:"nexora-api", api_version:"v1" }; });
+
+app.post("/api/v1/auth/register", { config:{ rateLimit:{max:8,timeWindow:"1 hour"} } }, async (req,reply) => {
+  const b=req.body||{};
+  if (typeof b.username!=="string" || !/^[A-Za-z0-9_]{3,24}$/.test(b.username)) error(400,"INVALID_USERNAME","Username must be 3–24 letters, numbers or underscores.");
+  if (typeof b.email!=="string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email) || b.email.length>254) error(400,"INVALID_EMAIL","Enter a valid email.");
+  if (typeof b.password!=="string" || b.password.length<12 || b.password.length>128) error(400,"WEAK_PASSWORD","Password must contain 12–128 characters.");
+  const client=await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const u=(await client.query("INSERT INTO users(username,email,password_hash) VALUES($1,lower($2),$3) RETURNING id,username,email,role,created_at",[b.username,b.email,await argon2.hash(b.password,{type:argon2.argon2id})])).rows[0];
+    await client.query("INSERT INTO nx_wallets(user_id,balance_nx) VALUES($1,0)",[u.id]);
+    const token=randomBytes(32).toString("base64url"), expires=new Date(Date.now()+sessionDays*86400000);
+    await client.query("INSERT INTO auth_sessions(user_id,token_hash,expires_at) VALUES($1,$2,$3)",[u.id,digest(token),expires]);
+    await client.query("COMMIT"); reply.code(201);
+    return { user:{id:u.id,username:u.username,email:u.email,role:u.role},access_token:token,token_type:"Bearer",expires_at:expires.toISOString() };
+  } catch(e) { await client.query("ROLLBACK"); if(e.code==="23505") error(409,"ACCOUNT_EXISTS","Username or email already exists."); throw e; } finally { client.release(); }
+});
+app.post("/api/v1/auth/login", { config:{rateLimit:{max:10,timeWindow:"15 minutes"}} }, async req => {
+  const b=req.body||{};
+  if(typeof b.login!=="string" || typeof b.password!=="string") error(400,"INVALID_CREDENTIALS","Enter username/email and password.");
+  const r=await pool.query("SELECT * FROM users WHERE lower(username)=lower($1) OR lower(email)=lower($1) LIMIT 1",[b.login]);
+  const u=r.rows[0];
+  if(!u || u.status!=="active" || !(await argon2.verify(u.password_hash,b.password))) error(401,"LOGIN_FAILED","Username/email or password is incorrect.");
+  const token=randomBytes(32).toString("base64url"), expires=new Date(Date.now()+sessionDays*86400000);
+  await pool.query("INSERT INTO auth_sessions(user_id,token_hash,expires_at) VALUES($1,$2,$3)",[u.id,digest(token),expires]);
+  return {user:{id:u.id,username:u.username,email:u.email,role:u.role},access_token:token,token_type:"Bearer",expires_at:expires.toISOString()};
+});
+app.post("/api/v1/auth/logout",{preHandler:auth},async req=>{
+  await pool.query("UPDATE auth_sessions SET revoked_at=now() WHERE token_hash=$1 AND revoked_at IS NULL",[digest(tokenOf(req))]); return {ok:true};
+});
+app.get("/api/v1/me",{preHandler:auth},async req=>{
+  const r=await pool.query("SELECT u.id,u.username,u.email,u.role,u.created_at,w.balance_nx FROM users u JOIN nx_wallets w ON w.user_id=u.id WHERE u.id=$1",[req.account.id]); return {user:r.rows[0]};
+});
+
+app.post("/api/v1/creator/drafts",{preHandler:auth},async req=>{
+  const b=req.body||{};
+  if(typeof b.title!=="string" || b.title.trim().length<1 || b.title.length>80) error(400,"INVALID_TITLE","Title must be 1–80 characters.");
+  const r=await pool.query("INSERT INTO creator_drafts(creator_id,title,description,genre,target_platform,metadata) VALUES($1,$2,$3,$4,'3ds',$5::jsonb) RETURNING *",[req.account.id,b.title.trim(),String(b.description||"").slice(0,4000),String(b.genre||"Other").slice(0,40),JSON.stringify(b.metadata||{})]); return {draft:r.rows[0]};
+});
+app.get("/api/v1/creator/drafts",{preHandler:auth},async req=>{
+  const r=await pool.query("SELECT * FROM creator_drafts WHERE creator_id=$1 ORDER BY updated_at DESC LIMIT 100",[req.account.id]); return {items:r.rows};
+});
+app.patch("/api/v1/creator/drafts/:id",{preHandler:auth},async req=>{
+  const b=req.body||{};
+  const r=await pool.query("UPDATE creator_drafts SET title=COALESCE($1,title),description=COALESCE($2,description),genre=COALESCE($3,genre),metadata=COALESCE($4::jsonb,metadata),updated_at=now() WHERE id=$5 AND creator_id=$6 RETURNING *",[b.title??null,b.description??null,b.genre??null,b.metadata===undefined?null:JSON.stringify(b.metadata),req.params.id,req.account.id]);
+  if(!r.rowCount) error(404,"DRAFT_NOT_FOUND","Draft not found."); return {draft:r.rows[0]};
+});
+app.post("/api/v1/creator/drafts/:id/upload-intents",{preHandler:auth},async req=>{
+  const b=req.body||{};
+  if(typeof b.filename!=="string" || !Number.isSafeInteger(b.bytes) || b.bytes<1 || b.bytes>maxBytes) error(413,"INVALID_UPLOAD","Filename or package size is invalid.");
+  const d=await pool.query("SELECT id FROM creator_drafts WHERE id=$1 AND creator_id=$2",[req.params.id,req.account.id]); if(!d.rowCount) error(404,"DRAFT_NOT_FOUND","Draft not found.");
+  const id=randomBytes(16).toString("hex"), ext=b.filename.toLowerCase().match(/\.(cia|3dsx|zip|nex|png|jpg|ogg|wav|json)$/)?.[0]||".bin";
+  const key="users/"+req.account.id+"/uploads/"+id+ext, expires=new Date(Date.now()+900000), type=String(b.content_type||"application/octet-stream");
+  await pool.query("INSERT INTO creator_upload_intents(id,draft_id,creator_id,object_key,original_filename,content_type,expected_bytes,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",[id,req.params.id,req.account.id,key,b.filename,type,b.bytes,expires]);
+  const url=await getSignedUrl(s3,new PutObjectCommand({Bucket:bucket,Key:key,ContentType:type,ContentLength:b.bytes}),{expiresIn:900});
+  return {upload_intent_id:id,method:"PUT",upload_url:url,expires_at:expires.toISOString(),required_headers:{"Content-Type":type}};
+});
+app.post("/api/v1/creator/drafts/:id/submit",{preHandler:auth},async req=>{
+  const id=req.body?.upload_intent_id; if(typeof id!=="string") error(400,"UPLOAD_INTENT_REQUIRED","Upload intent is required.");
+  const q=await pool.query("SELECT * FROM creator_upload_intents WHERE id=$1 AND draft_id=$2 AND creator_id=$3 AND consumed_at IS NULL AND expires_at>now()",[id,req.params.id,req.account.id]);
+  const intent=q.rows[0]; if(!intent) error(404,"UPLOAD_NOT_FOUND","Upload intent is invalid, expired or already used.");
+  const head=await s3.send(new HeadObjectCommand({Bucket:bucket,Key:intent.object_key}));
+  if(Number(head.ContentLength)!==Number(intent.expected_bytes)) error(400,"UPLOAD_SIZE_MISMATCH","Uploaded package size does not match.");
+  const obj=await s3.send(new GetObjectCommand({Bucket:bucket,Key:intent.object_key}));
+  const data=Buffer.from(await obj.Body.transformToByteArray()), sha=createHash("sha256").update(data).digest("hex");
+  const c=await pool.connect();
+  try {
+    await c.query("BEGIN");
+    const d=await c.query("SELECT id FROM creator_drafts WHERE id=$1 AND creator_id=$2 FOR UPDATE",[req.params.id,req.account.id]); if(!d.rowCount) error(404,"DRAFT_NOT_FOUND","Draft not found.");
+    const v=(await c.query("SELECT COALESCE(MAX(version),0)+1 AS n FROM submissions WHERE draft_id=$1",[req.params.id])).rows[0].n;
+    const s=await c.query("INSERT INTO submissions(draft_id,creator_id,version,package_sha256,package_bytes,package_object_key,state) VALUES($1,$2,$3,$4,$5,$6,'uploaded') RETURNING *",[req.params.id,req.account.id,v,sha,data.length,intent.object_key]);
+    await c.query("UPDATE creator_upload_intents SET consumed_at=now() WHERE id=$1",[id]); await c.query("COMMIT"); return {submission:s.rows[0],package_sha256:sha};
+  } catch(e) { await c.query("ROLLBACK"); throw e; } finally { c.release(); }
+});
+app.get("/api/v1/creator/submissions",{preHandler:auth},async req=>{
+  const r=await pool.query("SELECT * FROM submissions WHERE creator_id=$1 ORDER BY created_at DESC LIMIT 100",[req.account.id]); return {items:r.rows};
+});
+app.post("/api/v1/creator/submissions/:id/appeals",{preHandler:auth},async req=>{
+  const note=req.body?.explanation; if(typeof note!=="string" || note.trim().length<10 || note.length>2000) error(400,"APPEAL_REQUIRED","Appeal must contain 10–2000 characters.");
+  const c=await pool.connect();
+  try { await c.query("BEGIN"); const s=await c.query("SELECT id,state FROM submissions WHERE id=$1 AND creator_id=$2 FOR UPDATE",[req.params.id,req.account.id]);
+    if(!s.rowCount || s.rows[0].state!=="rejected") error(409,"APPEAL_NOT_ALLOWED","Only rejected submissions can be appealed.");
+    await c.query("UPDATE submissions SET state='appealed' WHERE id=$1",[req.params.id]);
+    await c.query("INSERT INTO moderation_reviews(submission_id,decision,rule_ids,evidence,scanner_version,explanation) VALUES($1,'needs_human_review','[]','[{""type"":""creator_appeal""}]','appeal-v1',$2)",[req.params.id,note.trim()]);
+    await c.query("COMMIT"); return {submission_id:req.params.id,state:"appealed"};
+  } catch(e) { await c.query("ROLLBACK"); throw e; } finally { c.release(); }
+});
+app.get("/api/v1/moderation/queue",{preHandler:role("moderator","administrator")},async()=>{
+  const r=await pool.query("SELECT s.id,s.version,s.package_sha256,d.title,d.genre,u.username AS creator FROM submissions s JOIN creator_drafts d ON d.id=s.draft_id JOIN users u ON u.id=s.creator_id WHERE s.state IN ('uploaded','automated_checks','content_review','needs_human_review','appealed') ORDER BY s.created_at LIMIT 100"); return {items:r.rows};
+});
+app.post("/api/v1/moderation/submissions/:id/decision",{preHandler:role("moderator","administrator")},async req=>{
+  const b=req.body||{}; if(!["approve","reject","needs_human_review"].includes(b.decision) || typeof b.explanation!=="string" || b.explanation.length<5) error(400,"INVALID_REVIEW","A valid decision and explanation are required.");
+  const state=b.decision==="approve"?"approved":b.decision==="reject"?"rejected":"needs_human_review";
+  const c=await pool.connect();
+  try { await c.query("BEGIN"); const s=await c.query("SELECT id FROM submissions WHERE id=$1 FOR UPDATE",[req.params.id]); if(!s.rowCount) error(404,"SUBMISSION_NOT_FOUND","Submission not found.");
+    await c.query("INSERT INTO moderation_reviews(submission_id,reviewer_id,decision,rule_ids,evidence,scanner_version,explanation) VALUES($1,$2,$3,$4::jsonb,$5::jsonb,'human-v1',$6)",[req.params.id,req.account.id,b.decision,JSON.stringify(b.rule_ids||[]),JSON.stringify(b.evidence||[]),b.explanation]);
+    await c.query("UPDATE submissions SET state=$1 WHERE id=$2",[state,req.params.id]); await c.query("COMMIT"); return {submission_id:req.params.id,state};
+  } catch(e) { await c.query("ROLLBACK"); throw e; } finally { c.release(); }
+});
+app.post("/api/v1/creator/submissions/:id/publish",{preHandler:auth},async req=>{
+  const c=await pool.connect();
+  try { await c.query("BEGIN"); const s=await c.query("SELECT s.*,d.title FROM submissions s JOIN creator_drafts d ON d.id=s.draft_id WHERE s.id=$1 AND s.creator_id=$2 FOR UPDATE",[req.params.id,req.account.id]);
+    if(!s.rowCount || s.rows[0].state!=="approved") error(409,"NOT_APPROVED","Only approved submissions can be published.");
+    const row=s.rows[0], g=await c.query("INSERT INTO published_games(submission_id,creator_id,slug,title,price_nx) VALUES($1,$2,$3,$4,0) RETURNING *",[row.id,req.account.id,slug(row.title)+"-"+row.id.slice(0,8),row.title]);
+    await c.query("INSERT INTO game_versions(game_id,submission_id,version_label) VALUES($1,$2,'1.0.0')",[g.rows[0].id,row.id]);
+    await c.query("UPDATE submissions SET state='published' WHERE id=$1",[row.id]); await c.query("COMMIT"); return {game:g.rows[0],version:"1.0.0"};
+  } catch(e) { await c.query("ROLLBACK"); throw e; } finally { c.release(); }
+});
+
+app.get("/api/v1/catalog/games",async req=>{
+  const q=String(req.query?.q||"").slice(0,80), limit=Math.max(1,Math.min(50,Number(req.query?.limit)||20));
+  const r=await pool.query("SELECT g.id,g.slug,g.title,g.price_nx,g.published_at,u.username AS creator,d.description,d.genre,gv.version_label FROM published_games g JOIN users u ON u.id=g.creator_id JOIN submissions s ON s.id=g.submission_id JOIN creator_drafts d ON d.id=s.draft_id LEFT JOIN game_versions gv ON gv.submission_id=s.id WHERE g.visibility='public' AND ($1='' OR g.title ILIKE '%'||$1||'%' OR d.genre ILIKE '%'||$1||'%') ORDER BY g.published_at DESC LIMIT $2",[q,limit]); return {items:r.rows};
+});
+app.get("/api/v1/catalog/games/:id",async req=>{
+  const r=await pool.query("SELECT g.id,g.slug,g.title,g.price_nx,u.username AS creator,d.description,d.genre,s.package_bytes,gv.version_label FROM published_games g JOIN users u ON u.id=g.creator_id JOIN submissions s ON s.id=g.submission_id JOIN creator_drafts d ON d.id=s.draft_id LEFT JOIN game_versions gv ON gv.submission_id=s.id WHERE (g.id::text=$1 OR g.slug=$1) AND g.visibility='public'",[req.params.id]);
+  if(!r.rowCount) error(404,"GAME_NOT_FOUND","Game not found."); return {game:r.rows[0]};
+});
+app.post("/api/v1/catalog/games/:id/reports",{preHandler:auth},async req=>{
+  const reason=req.body?.reason; if(typeof reason!=="string" || reason.trim().length<3 || reason.length>1000) error(400,"INVALID_REPORT","Report reason must contain 3–1000 characters.");
+  const r=await pool.query("INSERT INTO game_reports(game_id,reporter_id,reason) SELECT id,$2,$3 FROM published_games WHERE id=$1 AND visibility='public' ON CONFLICT DO NOTHING RETURNING id,status",[req.params.id,req.account.id,reason.trim()]);
+  if(!r.rowCount) error(404,"GAME_NOT_FOUND","Game not found or report already submitted."); return {report:r.rows[0]};
+});
+app.get("/api/v1/economy/wallet",{preHandler:auth},async req=>{
+  const w=await pool.query("SELECT balance_nx,updated_at FROM nx_wallets WHERE user_id=$1",[req.account.id]);
+  const h=await pool.query("SELECT e.delta_nx,e.created_at,t.reason FROM nx_ledger_entries e JOIN nx_transactions t ON t.id=e.transaction_id WHERE e.user_id=$1 ORDER BY e.id DESC LIMIT 30",[req.account.id]);
+  return {wallet:w.rows[0],recent_entries:h.rows};
+});
+app.post("/api/v1/economy/gifts",{preHandler:auth},async req=>{
+  const b=req.body||{}; if(typeof b.recipient!=="string" || !Number.isSafeInteger(b.amount) || b.amount<1 || b.amount>10000) error(400,"INVALID_GIFT","Recipient and 1–10,000 NX amount are required.");
+  const c=await pool.connect();
+  try { await c.query("BEGIN"); const u=await c.query("SELECT id FROM users WHERE lower(username)=lower($1) AND status='active'",[b.recipient]); if(!u.rowCount) error(404,"RECIPIENT_NOT_FOUND","Recipient not found.");
+    const target=u.rows[0].id; if(target===req.account.id) error(400,"SELF_GIFT","You cannot gift yourself.");
+    const ids=[req.account.id,target].sort(); const w=await c.query("SELECT user_id,balance_nx FROM nx_wallets WHERE user_id=ANY($1::uuid[]) ORDER BY user_id FOR UPDATE",[ids]);
+    if(w.rowCount!==2) error(409,"WALLET_UNAVAILABLE","Wallet is unavailable."); const own=w.rows.find(x=>x.user_id===req.account.id);
+    if(Number(own.balance_nx)<b.amount) error(409,"INSUFFICIENT_NX","Not enough NX.");
+    const tx=await c.query("INSERT INTO nx_transactions(idempotency_key,actor_id,reason) VALUES($1,$2,'gift') RETURNING id",["gift:"+randomBytes(20).toString("hex"),req.account.id]);
+    await c.query("INSERT INTO nx_ledger_entries(transaction_id,user_id,delta_nx) VALUES($1,$2,$3),($1,$4,$5)",[tx.rows[0].id,req.account.id,-b.amount,target,b.amount]);
+    await c.query("COMMIT"); return {ok:true,amount_nx:b.amount,recipient:b.recipient};
+  } catch(e) { await c.query("ROLLBACK"); throw e; } finally { c.release(); }
+});
+app.get("/api/v1/events",async()=>{const r=await pool.query("SELECT id,title,rules,timezone,starts_at,ends_at,reward_pool_nx FROM community_events ORDER BY starts_at LIMIT 50");return {items:r.rows};});
+app.post("/api/v1/events/:id/entries",{preHandler:auth},async req=>{
+  const sid=req.body?.submission_id; if(typeof sid!=="string") error(400,"SUBMISSION_REQUIRED","Submission ID is required.");
+  const e=await pool.query("SELECT id FROM community_events WHERE id=$1 AND starts_at<=now() AND ends_at>now()",[req.params.id]); if(!e.rowCount) error(409,"EVENT_NOT_OPEN","Event is not accepting entries.");
+  const s=await pool.query("SELECT id FROM submissions WHERE id=$1 AND creator_id=$2 AND state IN ('approved','published')",[sid,req.account.id]); if(!s.rowCount) error(403,"SUBMISSION_NOT_ELIGIBLE","Only your approved submissions can enter.");
+  try {const r=await pool.query("INSERT INTO event_entries(event_id,creator_id,submission_id) VALUES($1,$2,$3) RETURNING *",[req.params.id,req.account.id,sid]);return {entry:r.rows[0]};} catch(e){if(e.code==="23505") error(409,"ALREADY_ENTERED","Already entered.");throw e;}
+});
+app.get("/api/v1/friends",{preHandler:auth},async req=>{
+  const r=await pool.query("SELECT u.id,u.username FROM friendships f JOIN users u ON u.id=CASE WHEN f.user_a=$1 THEN f.user_b ELSE f.user_a END WHERE (f.user_a=$1 OR f.user_b=$1) AND f.status='accepted' ORDER BY u.username",[req.account.id]);return {items:r.rows};
+});
+app.post("/api/v1/friends/:username",{preHandler:auth},async req=>{
+  const u=await pool.query("SELECT id FROM users WHERE lower(username)=lower($1) AND status='active'",[req.params.username]); if(!u.rowCount) error(404,"USER_NOT_FOUND","Player not found.");
+  const other=u.rows[0].id;if(other===req.account.id) error(400,"SELF_FRIEND","Cannot add yourself.");
+  const ids=[req.account.id,other].sort();const r=await pool.query("INSERT INTO friendships(user_a,user_b,requested_by,status) VALUES($1,$2,$3,'pending') ON CONFLICT(user_a,user_b) DO UPDATE SET requested_by=EXCLUDED.requested_by,status='pending' RETURNING status",[ids[0],ids[1],req.account.id]);return {status:r.rows[0].status};
+});
+
+await app.listen({host:process.env.HOST||"0.0.0.0",port:Number(process.env.PORT||8080)});

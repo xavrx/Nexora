@@ -23,9 +23,9 @@ async function main(){
   }
   for(const ev of candidates){
     if(ev.start.getTime()<Date.now()-86400000)continue;
-    const end=new Date(ev.start.getTime()+15*86400000),title="Nexora Creator Challenge - "+dateKey(ev.y,ev.m,ev.day);
+    const end=new Date(ev.start.getTime()+15*86400000),judgingEnd=new Date(end.getTime()+15*86400000),title="Nexora Creator Challenge - "+dateKey(ev.y,ev.m,ev.day);
     const rules={format:"creator_challenge",entry_window_days:15,judging_window_days:15,genre_neutral:true,scoring:"proportional_reward_pool",reward_pool_nx:rewardPool};
-    await pool.query("INSERT INTO community_events(title,rules,timezone,starts_at,ends_at,reward_pool_nx,created_by,recurrence_key) VALUES($1,$2::jsonb,$3,$4,$5,$6,$7,$8) ON CONFLICT (recurrence_key) WHERE recurrence_key IS NOT NULL DO NOTHING",[title,JSON.stringify(rules),timezone,ev.start,end,rewardPool,treasuryId,ev.key]);
+    await pool.query("INSERT INTO community_events(title,rules,timezone,starts_at,ends_at,judging_ends_at,reward_pool_nx,created_by,recurrence_key) VALUES($1,$2::jsonb,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (recurrence_key) WHERE recurrence_key IS NOT NULL DO NOTHING",[title,JSON.stringify(rules),timezone,ev.start,end,judgingEnd,rewardPool,treasuryId,ev.key]);
   }
 }
 try{await main();}finally{await pool.end();}

@@ -158,4 +158,16 @@ CREATE TABLE IF NOT EXISTS game_cloud_saves (
     CHECK (octet_length(save_data::text) <= 32768)
 );
 
+
+CREATE TABLE IF NOT EXISTS game_report_reviews (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    report_id UUID NOT NULL REFERENCES game_reports(id),
+    reviewer_id UUID NOT NULL REFERENCES users(id),
+    decision TEXT NOT NULL CHECK (decision IN ('dismiss','resolve','remove_game')),
+    explanation TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS game_report_reviews_report_idx
+    ON game_report_reviews(report_id,created_at DESC);
+
 COMMIT;

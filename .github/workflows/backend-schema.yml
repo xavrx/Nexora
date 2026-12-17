@@ -47,15 +47,15 @@ jobs:
       - name: Reject unbalanced NX transaction
         run: |
           if psql -v ON_ERROR_STOP=1 -c "
-            BEGIN;
-            INSERT INTO nx_transactions (idempotency_key, actor_id, reason)
-            VALUES ('ci-invalid-transfer-001',
-                    '00000000-0000-4000-8000-000000000001',
-                    'ci-negative-test')
-            RETURNING id \gset
+            WITH tx AS (
+              INSERT INTO nx_transactions (idempotency_key, actor_id, reason)
+              VALUES ('ci-invalid-transfer-001',
+                      '00000000-0000-4000-8000-000000000001',
+                      'ci-negative-test')
+              RETURNING id
+            )
             INSERT INTO nx_ledger_entries (transaction_id, user_id, delta_nx)
-            VALUES (:'id', '00000000-0000-4000-8000-000000000001', -10);
-            COMMIT;
+            SELECT id, '00000000-0000-4000-8000-000000000001', -10 FROM tx;
           "; then
             echo 'ERROR: unbalanced transaction was accepted'
             exit 1

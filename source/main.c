@@ -391,6 +391,7 @@ int main(void) {
         gspWaitForVBlank();
     }
 
+    if (signed_in) nexora_api_logout(session_token);
     nexora_net_exit();
     gfxExit();
     return 0;

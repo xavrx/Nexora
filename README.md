@@ -43,7 +43,7 @@ GitHub Actions is configured to build and package the 3DS client as a CIA. A CIA
 
 ## Backend contract
 
-A versioned draft API contract now documents identity, creator uploads, immutable review versions, moderation appeals, catalog publication, the server-authoritative NX ledger, recurring events, authorization boundaries and minimum launch tests. It is a specification only; these services are not deployed yet. See [Platform API Contract](docs/PLATFORM_API_CONTRACT.md).
+A versioned draft API contract now documents identity, creator uploads, immutable review versions, moderation appeals, catalog publication, the server-authoritative NX ledger, recurring events, authorization boundaries and minimum launch tests. It is a specification only; these services are not deployed yet. See [Platform API Contract](docs/PLATFORM_API_CONTRACT.md) and [Security Threat Model](docs/SECURITY_THREAT_MODEL.md).
 
 ## Supported target
 

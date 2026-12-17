@@ -147,7 +147,7 @@ FOR EACH ROW EXECUTE FUNCTION ensure_nx_transaction_has_postings();
 
 -- Every ledger row updates its cached wallet balance atomically.
 CREATE OR REPLACE FUNCTION apply_nx_ledger_entry()
-RETURNS TRIGGER LANGUAGE plpgsql AS $
+RETURNS TRIGGER LANGUAGE plpgsql AS $apply_nx_ledger_entry$
 DECLARE
     wallet_exists BOOLEAN;
 BEGIN
@@ -174,7 +174,7 @@ BEGIN
 
     RETURN NEW;
 END;
-$;
+$apply_nx_ledger_entry$;
 
 DROP TRIGGER IF EXISTS nx_ledger_apply_balance ON nx_ledger_entries;
 CREATE TRIGGER nx_ledger_apply_balance

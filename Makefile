@@ -24,8 +24,7 @@ ASFLAGS := -g $(ARCH)
 LDFLAGS = -specs=3dsx.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
 LIBS := -lctru -lm
 
-# Include the official rules before resolving libctru paths.
-# libctru paths must exist before 3ds_rules expands compiler include flags.
+# Export compiler and linker paths before loading the official rules.
 LIBDIRS := $(DEVKITPRO)/libctru
 export LIBDIRS
 

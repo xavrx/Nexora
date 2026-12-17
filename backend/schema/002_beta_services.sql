@@ -94,4 +94,20 @@ CREATE TABLE IF NOT EXISTS game_purchases (
     UNIQUE (buyer_id, game_id)
 );
 
+
+ALTER TABLE community_events
+    ADD COLUMN IF NOT EXISTS created_by UUID REFERENCES users(id),
+    ADD COLUMN IF NOT EXISTS finalized_at TIMESTAMPTZ;
+
+-- A locked, non-login treasury account backs server-authorized promotional
+-- grants and contest payouts. Never expose its credentials or session.
+INSERT INTO users(id,username,email,password_hash,role,status)
+VALUES ('00000000-0000-4000-8000-000000000099',
+        'nexora_treasury','treasury@nexora.invalid',
+        'DISABLED_SYSTEM_ACCOUNT','administrator','locked')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO nx_wallets(user_id,balance_nx)
+VALUES ('00000000-0000-4000-8000-000000000099',9000000000000000000)
+ON CONFLICT (user_id) DO NOTHING;
+
 COMMIT;

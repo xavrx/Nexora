@@ -312,16 +312,16 @@ app.post("/api/v1/economy/gifts",{preHandler:role("administrator")},async req=>{
   } catch(e) { await c.query("ROLLBACK"); throw e; } finally { c.release(); }
 });
 app.post("/api/v1/admin/events",{preHandler:role("administrator")},async req=>{
-  const b=req.body||{},start=new Date(b.starts_at),end=new Date(b.ends_at);
-  if(typeof b.title!=="string" || b.title.trim().length<3 || b.title.length>100 || typeof b.timezone!=="string" || !Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end<=start || !Number.isSafeInteger(b.reward_pool_nx) || b.reward_pool_nx<0 || b.reward_pool_nx>100000000)error(400,"INVALID_EVENT","Title, timezone, dates and a valid reward pool are required.");
-  const r=await pool.query("INSERT INTO community_events(title,rules,timezone,starts_at,ends_at,reward_pool_nx,created_by) VALUES($1,$2::jsonb,$3,$4,$5,$6,$7) RETURNING *",[b.title.trim(),JSON.stringify(b.rules||{}),b.timezone,start,end,b.reward_pool_nx,req.account.id]);
+  const b=req.body||{},start=new Date(b.starts_at),end=new Date(b.ends_at),judgingEnd=new Date(b.judging_ends_at||new Date(end.getTime()+15*86400000));
+  if(typeof b.title!=="string" || b.title.trim().length<3 || b.title.length>100 || typeof b.timezone!=="string" || !Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end<=start || !Number.isFinite(judgingEnd.getTime()) || judgingEnd<=end || !Number.isSafeInteger(b.reward_pool_nx) || b.reward_pool_nx<0 || b.reward_pool_nx>100000000)error(400,"INVALID_EVENT","Title, timezone, dates and a valid reward pool are required.");
+  const r=await pool.query("INSERT INTO community_events(title,rules,timezone,starts_at,ends_at,judging_ends_at,reward_pool_nx,created_by) VALUES($1,$2::jsonb,$3,$4,$5,$6,$7,$8) RETURNING *",[b.title.trim(),JSON.stringify(b.rules||{}),b.timezone,start,end,judgingEnd,b.reward_pool_nx,req.account.id]);
   return {event:r.rows[0]};
 });
 app.post("/api/v1/admin/events/:id/judging",{preHandler:role("moderator","administrator")},async req=>{
   const b=req.body||{};
   if(typeof b.entry_id!=="string" || typeof b.score!=="number" || !Number.isFinite(b.score) || b.score<0 || b.score>1000)error(400,"INVALID_SCORE","Entry ID and a score from 0 to 1000 are required.");
-  const event=await pool.query("SELECT id,ends_at,finalized_at FROM community_events WHERE id=$1",[req.params.id]);
-  if(!event.rowCount || event.rows[0].finalized_at || new Date(event.rows[0].ends_at)>new Date())error(409,"JUDGING_CLOSED","Judging opens after the event ends and before finalization.");
+  const event=await pool.query("SELECT id,ends_at,judging_ends_at,finalized_at FROM community_events WHERE id=$1",[req.params.id]);
+  if(!event.rowCount || event.rows[0].finalized_at || new Date(event.rows[0].ends_at)>new Date() || !event.rows[0].judging_ends_at || new Date(event.rows[0].judging_ends_at)<=new Date())error(409,"JUDGING_CLOSED","Judging opens after the event ends and before finalization.");
   const entry=await pool.query("SELECT id FROM event_entries WHERE id=$1 AND event_id=$2",[b.entry_id,req.params.id]);
   if(!entry.rowCount)error(404,"ENTRY_NOT_FOUND","Event entry not found.");
   try{const r=await pool.query("INSERT INTO event_judging(event_id,entry_id,judge_id,score,notes) VALUES($1,$2,$3,$4,$5) RETURNING id,score",[req.params.id,b.entry_id,req.account.id,b.score,String(b.notes||"").slice(0,1000)]);return {judging:r.rows[0]};}
@@ -331,10 +331,10 @@ app.post("/api/v1/admin/events/:id/finalize",{preHandler:role("administrator")},
   const c=await pool.connect();
   try{
     await c.query("BEGIN");
-    const event=await c.query("SELECT id,reward_pool_nx,ends_at,finalized_at FROM community_events WHERE id=$1 FOR UPDATE",[req.params.id]);
+    const event=await c.query("SELECT id,reward_pool_nx,ends_at,judging_ends_at,finalized_at FROM community_events WHERE id=$1 FOR UPDATE",[req.params.id]);
     if(!event.rowCount)error(404,"EVENT_NOT_FOUND","Event not found.");
     const ev=event.rows[0];if(ev.finalized_at)error(409,"EVENT_FINALIZED","Event was already finalized.");
-    if(new Date(ev.ends_at)>new Date())error(409,"EVENT_NOT_ENDED","Event cannot be finalized before it ends.");
+    if(!ev.judging_ends_at || new Date(ev.judging_ends_at)>new Date())error(409,"JUDGING_NOT_ENDED","Contest rewards cannot be finalized before the 15-day judging period ends.");
     const scores=await c.query("SELECT e.id,e.creator_id,COALESCE(SUM(j.score),0)::numeric AS total_score FROM event_entries e LEFT JOIN event_judging j ON j.entry_id=e.id WHERE e.event_id=$1 GROUP BY e.id,e.creator_id HAVING COALESCE(SUM(j.score),0)>0 ORDER BY total_score DESC,e.id",[req.params.id]);
     if(!scores.rowCount)error(409,"NO_SCORES","At least one entry must receive a score.");
     const poolAmount=BigInt(ev.reward_pool_nx), total=scores.rows.reduce((n,x)=>n+BigInt(Math.round(Number(x.total_score)*100)),0n);
@@ -360,7 +360,7 @@ app.post("/api/v1/admin/events/:id/finalize",{preHandler:role("administrator")},
     return {event_id:req.params.id,finalized:true,rewards:awards.map(a=>({entry_id:a.entry,user_id:a.user,reward_nx:a.reward.toString()}))};
   }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
 });
-app.get("/api/v1/events",async()=>{const r=await pool.query("SELECT id,title,rules,timezone,starts_at,ends_at,reward_pool_nx FROM community_events ORDER BY starts_at LIMIT 50");return {items:r.rows};});
+app.get("/api/v1/events",async()=>{const r=await pool.query("SELECT id,title,rules,timezone,starts_at,ends_at,judging_ends_at,reward_pool_nx,finalized_at FROM community_events ORDER BY starts_at LIMIT 50");return {items:r.rows};});
 app.get("/api/v1/events/:id/results",async req=>{
   const e=await pool.query("SELECT id,title,reward_pool_nx,finalized_at FROM community_events WHERE id=$1",[req.params.id]);
   if(!e.rowCount)error(404,"EVENT_NOT_FOUND","Event not found.");

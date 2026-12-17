@@ -157,7 +157,6 @@ int main(void) {
 
     // Creator workflow preview: draft -> local checks -> review result.
     unsigned int selected_genre = 0;
-    bool submission_created = false;
     bool local_checks_passed = false;
 
     while (aptMainLoop()) {
@@ -341,7 +340,6 @@ int main(void) {
                 selected_genre = (selected_genre + 1) % GENRE_COUNT;
             if (kDown & KEY_X) page = PAGE_EDITOR;
             if (kDown & KEY_A) {
-                submission_created = true;
                 local_checks_passed = true;
                 page = PAGE_REVIEW;
             }

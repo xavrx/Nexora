@@ -1,0 +1,75 @@
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS creator_upload_intents (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    draft_id UUID NOT NULL REFERENCES creator_drafts(id) ON DELETE CASCADE,
+    creator_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    object_key TEXT NOT NULL UNIQUE,
+    original_filename TEXT NOT NULL,
+    content_type TEXT NOT NULL,
+    expected_bytes BIGINT NOT NULL CHECK (expected_bytes > 0),
+    consumed_at TIMESTAMPTZ,
+    expires_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS creator_upload_intents_owner_idx
+    ON creator_upload_intents(creator_id, expires_at);
+
+CREATE TABLE IF NOT EXISTS game_reports (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    game_id UUID NOT NULL REFERENCES published_games(id),
+    reporter_id UUID NOT NULL REFERENCES users(id),
+    reason TEXT NOT NULL CHECK (length(reason) BETWEEN 3 AND 1000),
+    status TEXT NOT NULL DEFAULT 'open'
+        CHECK (status IN ('open', 'reviewing', 'resolved', 'dismissed')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (game_id, reporter_id, status)
+);
+
+CREATE TABLE IF NOT EXISTS marketplace_assets (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    creator_id UUID NOT NULL REFERENCES users(id),
+    title TEXT NOT NULL CHECK (length(title) BETWEEN 1 AND 80),
+    description TEXT NOT NULL DEFAULT '',
+    object_key TEXT NOT NULL,
+    package_sha256 CHAR(64) NOT NULL CHECK (package_sha256 ~ '^[a-f0-9]{64}$'),
+    price_nx BIGINT NOT NULL DEFAULT 0 CHECK (price_nx >= 0),
+    status TEXT NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'approved', 'rejected', 'suspended')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS marketplace_purchases (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    buyer_id UUID NOT NULL REFERENCES users(id),
+    asset_id UUID NOT NULL REFERENCES marketplace_assets(id),
+    transaction_id UUID NOT NULL REFERENCES nx_transactions(id),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (buyer_id, asset_id)
+);
+
+CREATE TABLE IF NOT EXISTS game_versions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    game_id UUID NOT NULL REFERENCES published_games(id),
+    submission_id UUID NOT NULL UNIQUE REFERENCES submissions(id),
+    version_label TEXT NOT NULL,
+    release_notes TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (game_id, version_label)
+);
+
+CREATE TABLE IF NOT EXISTS event_judging (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    event_id UUID NOT NULL REFERENCES community_events(id),
+    entry_id UUID NOT NULL REFERENCES event_entries(id),
+    judge_id UUID NOT NULL REFERENCES users(id),
+    score NUMERIC(8,2) NOT NULL CHECK (score >= 0),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (entry_id, judge_id)
+);
+
+CREATE INDEX IF NOT EXISTS event_entries_event_idx
+    ON event_entries(event_id, created_at);
+
+COMMIT;

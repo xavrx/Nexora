@@ -56,7 +56,6 @@ CREATE TABLE IF NOT EXISTS submissions (
                          'needs_human_review', 'approved', 'rejected',
                          'appealed', 'published', 'suspended')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    UNIQUE (draft_id, version),
     UNIQUE (draft_id, version)
 );
 CREATE INDEX IF NOT EXISTS submissions_package_digest_idx

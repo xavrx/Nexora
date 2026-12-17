@@ -147,16 +147,34 @@ FOR EACH ROW EXECUTE FUNCTION ensure_nx_transaction_has_postings();
 
 -- Every ledger row updates its cached wallet balance atomically.
 CREATE OR REPLACE FUNCTION apply_nx_ledger_entry()
-RETURNS TRIGGER LANGUAGE plpgsql AS $$
+RETURNS TRIGGER LANGUAGE plpgsql AS $
+DECLARE
+    wallet_exists BOOLEAN;
 BEGIN
+    UPDATE nx_wallets
+       SET balance_nx = balance_nx + NEW.delta_nx,
+           updated_at = now()
+     WHERE user_id = NEW.user_id
+       AND balance_nx + NEW.delta_nx >= 0;
+
+    IF FOUND THEN
+        RETURN NEW;
+    END IF;
+
+    SELECT EXISTS (
+        SELECT 1 FROM nx_wallets WHERE user_id = NEW.user_id
+    ) INTO wallet_exists;
+
+    IF wallet_exists OR NEW.delta_nx < 0 THEN
+        RAISE EXCEPTION 'insufficient NX balance for user %', NEW.user_id;
+    END IF;
+
     INSERT INTO nx_wallets(user_id, balance_nx)
-    VALUES (NEW.user_id, NEW.delta_nx)
-    ON CONFLICT (user_id) DO UPDATE
-       SET balance_nx = nx_wallets.balance_nx + EXCLUDED.balance_nx,
-           updated_at = now();
+    VALUES (NEW.user_id, NEW.delta_nx);
+
     RETURN NEW;
 END;
-$$;
+$;
 
 DROP TRIGGER IF EXISTS nx_ledger_apply_balance ON nx_ledger_entries;
 CREATE TRIGGER nx_ledger_apply_balance

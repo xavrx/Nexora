@@ -172,6 +172,75 @@ app.post("/api/v1/catalog/games/:id/reports",{preHandler:auth},async req=>{
   const r=await pool.query("INSERT INTO game_reports(game_id,reporter_id,reason) SELECT id,$2,$3 FROM published_games WHERE id=$1 AND visibility='public' ON CONFLICT DO NOTHING RETURNING id,status",[req.params.id,req.account.id,reason.trim()]);
   if(!r.rowCount) error(404,"GAME_NOT_FOUND","Game not found or report already submitted."); return {report:r.rows[0]};
 });
+app.patch("/api/v1/creator/games/:id/price",{preHandler:auth},async req=>{
+  const price=req.body?.price_nx;
+  if(!Number.isSafeInteger(price) || price<0 || price>1000000) error(400,"INVALID_PRICE","Price must be between 0 and 1,000,000 NX.");
+  const r=await pool.query("UPDATE published_games SET price_nx=$1 WHERE id=$2 AND creator_id=$3 RETURNING id,title,price_nx",[price,req.params.id,req.account.id]);
+  if(!r.rowCount) error(404,"GAME_NOT_FOUND","Your published game was not found."); return {game:r.rows[0]};
+});
+app.post("/api/v1/creator/assets",{preHandler:auth},async req=>{
+  const b=req.body||{};
+  if(typeof b.submission_id!=="string" || typeof b.title!=="string" || b.title.trim().length<1 || b.title.length>80 || !Number.isSafeInteger(b.price_nx) || b.price_nx<0 || b.price_nx>1000000) error(400,"INVALID_ASSET","An approved submission, title and valid NX price are required.");
+  const s=await pool.query("SELECT package_object_key,package_sha256 FROM submissions WHERE id=$1 AND creator_id=$2 AND state IN ('approved','published')",[b.submission_id,req.account.id]);
+  if(!s.rowCount) error(403,"ASSET_SOURCE_NOT_APPROVED","Assets must come from your approved submission.");
+  const r=await pool.query("INSERT INTO marketplace_assets(creator_id,title,description,object_key,package_sha256,price_nx,status) VALUES($1,$2,$3,$4,$5,$6,'pending') RETURNING id,title,price_nx,status",[req.account.id,b.title.trim(),String(b.description||"").slice(0,2000),s.rows[0].package_object_key,s.rows[0].package_sha256,b.price_nx]);
+  return {asset:r.rows[0]};
+});
+app.get("/api/v1/marketplace/assets",async req=>{
+  const q=String(req.query?.q||"").slice(0,80),limit=Math.max(1,Math.min(50,Number(req.query?.limit)||20));
+  const r=await pool.query("SELECT a.id,a.title,a.description,a.price_nx,u.username AS creator FROM marketplace_assets a JOIN users u ON u.id=a.creator_id WHERE a.status='approved' AND ($1='' OR a.title ILIKE '%'||$1||'%') ORDER BY a.created_at DESC LIMIT $2",[q,limit]);return {items:r.rows};
+});
+app.post("/api/v1/moderation/assets/:id/decision",{preHandler:role("moderator","administrator")},async req=>{
+  const decision=req.body?.decision;if(!["approve","reject"].includes(decision))error(400,"INVALID_DECISION","Decision must be approve or reject.");
+  const r=await pool.query("UPDATE marketplace_assets SET status=$1 WHERE id=$2 AND status='pending' RETURNING id,status",[decision==="approve"?"approved":"rejected",req.params.id]);
+  if(!r.rowCount)error(404,"ASSET_NOT_FOUND","Pending asset not found.");return {asset:r.rows[0]};
+});
+app.post("/api/v1/catalog/games/:id/purchase",{preHandler:auth},async req=>{
+  const key=req.headers["idempotency-key"];
+  if(typeof key!=="string" || key.length<8 || key.length>128)error(400,"IDEMPOTENCY_KEY_REQUIRED","Send a unique Idempotency-Key header.");
+  const c=await pool.connect();
+  try{
+    await c.query("BEGIN");
+    const game=await c.query("SELECT id,creator_id,price_nx,title FROM published_games WHERE id=$1 AND visibility='public' FOR UPDATE",[req.params.id]);
+    if(!game.rowCount)error(404,"GAME_NOT_FOUND","Game not found.");
+    const g=game.rows[0];if(g.creator_id===req.account.id)error(400,"OWN_GAME","You already own this game.");
+    if(Number(g.price_nx)<1)error(400,"FREE_GAME","This game is free; no purchase is needed.");
+    const owned=await c.query("SELECT id FROM game_purchases WHERE buyer_id=$1 AND game_id=$2",[req.account.id,g.id]);
+    if(owned.rowCount){await c.query("COMMIT");return {owned:true,already_purchased:true};}
+    const ids=[req.account.id,g.creator_id].sort();
+    const wallets=await c.query("SELECT user_id,balance_nx FROM nx_wallets WHERE user_id=ANY($1::uuid[]) ORDER BY user_id FOR UPDATE",[ids]);
+    if(wallets.rowCount!==2)error(409,"WALLET_UNAVAILABLE","Wallet unavailable.");
+    const buyer=wallets.rows.find(x=>x.user_id===req.account.id);
+    if(Number(buyer.balance_nx)<Number(g.price_nx))error(409,"INSUFFICIENT_NX","Not enough NX.");
+    const tx=await c.query("INSERT INTO nx_transactions(idempotency_key,actor_id,reason,related_object_id) VALUES($1,$2,'game_purchase',$3) RETURNING id",[key,req.account.id,g.id]);
+    await c.query("INSERT INTO nx_ledger_entries(transaction_id,user_id,delta_nx) VALUES($1,$2,$3),($1,$4,$5)",[tx.rows[0].id,req.account.id,-Number(g.price_nx),g.creator_id,Number(g.price_nx)]);
+    await c.query("INSERT INTO game_purchases(buyer_id,game_id,transaction_id) VALUES($1,$2,$3)",[req.account.id,g.id,tx.rows[0].id]);
+    await c.query("COMMIT");return {owned:true,game_id:g.id,paid_nx:Number(g.price_nx)};
+  }catch(e){await c.query("ROLLBACK");if(e.code==="23505")error(409,"PURCHASE_REPLAY","This idempotency key has already been used.");throw e;}finally{c.release();}
+});
+app.post("/api/v1/marketplace/assets/:id/purchase",{preHandler:auth},async req=>{
+  const key=req.headers["idempotency-key"];
+  if(typeof key!=="string" || key.length<8 || key.length>128)error(400,"IDEMPOTENCY_KEY_REQUIRED","Send a unique Idempotency-Key header.");
+  const c=await pool.connect();
+  try{
+    await c.query("BEGIN");
+    const asset=await c.query("SELECT id,creator_id,price_nx,title FROM marketplace_assets WHERE id=$1 AND status='approved' FOR UPDATE",[req.params.id]);
+    if(!asset.rowCount)error(404,"ASSET_NOT_FOUND","Approved asset not found.");
+    const a=asset.rows[0];if(a.creator_id===req.account.id)error(400,"OWN_ASSET","You cannot purchase your own asset.");
+    const owned=await c.query("SELECT id FROM marketplace_purchases WHERE buyer_id=$1 AND asset_id=$2",[req.account.id,a.id]);
+    if(owned.rowCount){await c.query("COMMIT");return {owned:true,already_purchased:true};}
+    const ids=[req.account.id,a.creator_id].sort();
+    const wallets=await c.query("SELECT user_id,balance_nx FROM nx_wallets WHERE user_id=ANY($1::uuid[]) ORDER BY user_id FOR UPDATE",[ids]);
+    if(wallets.rowCount!==2)error(409,"WALLET_UNAVAILABLE","Wallet unavailable.");
+    const buyer=wallets.rows.find(x=>x.user_id===req.account.id);
+    if(Number(buyer.balance_nx)<Number(a.price_nx))error(409,"INSUFFICIENT_NX","Not enough NX.");
+    const tx=await c.query("INSERT INTO nx_transactions(idempotency_key,actor_id,reason,related_object_id) VALUES($1,$2,'asset_purchase',$3) RETURNING id",[key,req.account.id,a.id]);
+    await c.query("INSERT INTO nx_ledger_entries(transaction_id,user_id,delta_nx) VALUES($1,$2,$3),($1,$4,$5)",[tx.rows[0].id,req.account.id,-Number(a.price_nx),a.creator_id,Number(a.price_nx)]);
+    await c.query("INSERT INTO marketplace_purchases(buyer_id,asset_id,transaction_id) VALUES($1,$2,$3)",[req.account.id,a.id,tx.rows[0].id]);
+    await c.query("COMMIT");return {owned:true,asset_id:a.id,paid_nx:Number(a.price_nx)};
+  }catch(e){await c.query("ROLLBACK");if(e.code==="23505")error(409,"PURCHASE_REPLAY","This idempotency key has already been used.");throw e;}finally{c.release();}
+});
+
 app.get("/api/v1/economy/wallet",{preHandler:auth},async req=>{
   const w=await pool.query("SELECT balance_nx,updated_at FROM nx_wallets WHERE user_id=$1",[req.account.id]);
   const h=await pool.query("SELECT e.delta_nx,e.created_at,t.reason FROM nx_ledger_entries e JOIN nx_transactions t ON t.id=e.transaction_id WHERE e.user_id=$1 ORDER BY e.id DESC LIMIT 30",[req.account.id]);

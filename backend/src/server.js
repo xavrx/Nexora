@@ -247,7 +247,7 @@ app.get("/api/v1/moderation/reports",{preHandler:role("moderator","administrator
 });
 app.post("/api/v1/moderation/reports/:id/decision",{preHandler:role("moderator","administrator")},async req=>{
   const decision=req.body?.decision;
-  if(!["dismiss","resolve","remove_game"].includes(decision))error(400,"INVALID_REPORT_DECISION","Decision must be dismiss, resolve or remove_game.");
+  if(!["dismiss","resolve","remove_game"].includes(decision) || typeof req.body?.explanation!=="string" || req.body.explanation.trim().length<5 || req.body.explanation.length>2000)error(400,"INVALID_REPORT_DECISION","Decision and a 5–2,000 character explanation are required.");
   const c=await pool.connect();
   try{
     await c.query("BEGIN");

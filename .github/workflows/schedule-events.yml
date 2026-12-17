@@ -7,13 +7,13 @@ permissions:
   contents: read
 jobs:
   schedule-events:
-    if: \${{ secrets.NEXORA_DATABASE_URL != '' }}
+    if: ${{ secrets.NEXORA_DATABASE_URL != '' }}
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: backend
     env:
-      DATABASE_URL: \${{ secrets.NEXORA_DATABASE_URL }}
+      DATABASE_URL: ${{ secrets.NEXORA_DATABASE_URL }}
       NEXORA_EVENT_TIMEZONE: America/Panama
       NEXORA_EVENT_REWARD_POOL_NX: "10000"
     steps:

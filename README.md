@@ -6,7 +6,7 @@ Nexora is a creator-first game platform prototype for the New Nintendo 3DS famil
 
 The current branch contains an early native Nintendo client prototype and a Node.js/PostgreSQL backend implementation with:
 - Home navigation for Discover, Avatar, Friends and Settings.
-- A small playable movement test using the Circle Pad and A to jump.
+- A small playable 2D runtime for NEX v1 packages, with Circle Pad movement, jump, platform collision, coins and enemies.
 - A Creator Studio entry opened with R from Home, including an editable 2D scene editor with object move/add/delete/type-change, SD save/load and Circle Pad playtest.
 - Nintendo online screen with API health check, account registration/login/logout and catalog retrieval.
 - A genre selector for car soccer, football, racing, platformer, adventure, puzzle, simulation and strategy.

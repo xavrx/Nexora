@@ -4,6 +4,7 @@ import rateLimit from "@fastify/rate-limit";
 import websocket from "@fastify/websocket";
 import argon2 from "argon2";
 import pg from "pg";
+import { validateNexPackage } from "./nex-package.js";
 import { randomBytes, createHash } from "node:crypto";
 import { S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
@@ -113,13 +114,8 @@ app.post("/api/v1/creator/drafts/:id/submit",{preHandler:auth},async req=>{
   const obj=await s3.send(new GetObjectCommand({Bucket:bucket,Key:intent.object_key}));
   const data=Buffer.from(await obj.Body.transformToByteArray());
   if (intent.original_filename.toLowerCase().endsWith(".nex")) {
-    if (data.length < 8 || data.readUInt32LE(0) !== 0x3158454e || data.readUInt16LE(4) !== 1) error(400,"INVALID_NEX_PACKAGE","NEX package header or version is invalid.");
-    const objectCount=data.readUInt16LE(6);
-    if (objectCount < 1 || objectCount > 24 || data.length !== 8 + objectCount * 12) error(400,"INVALID_NEX_PACKAGE","NEX package length or object count is invalid.");
-    for (let i=0;i<objectCount;i++) {
-      const offset=8+i*12, x=data.readInt32LE(offset), y=data.readInt32LE(offset+4), type=data.readUInt32LE(offset+8);
-      if (x<1 || x>38 || y<1 || y>12 || type>3) error(400,"INVALID_NEX_OBJECT","NEX package contains an invalid scene object.");
-    }
+    const validation = validateNexPackage(data);
+    if (!validation.ok) error(400,"INVALID_NEX_PACKAGE","NEX package failed structural validation: " + validation.reason);
   }
   const sha=createHash("sha256").update(data).digest("hex");
   const c=await pool.connect();

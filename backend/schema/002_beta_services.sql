@@ -72,4 +72,17 @@ CREATE TABLE IF NOT EXISTS event_judging (
 CREATE INDEX IF NOT EXISTS event_entries_event_idx
     ON event_entries(event_id, created_at);
 
+
+CREATE TABLE IF NOT EXISTS friendships (
+    user_a UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    user_b UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    requested_by UUID NOT NULL REFERENCES users(id),
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','accepted','blocked')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_a,user_b),
+    CHECK (user_a < user_b),
+    CHECK (requested_by = user_a OR requested_by = user_b)
+);
+CREATE INDEX IF NOT EXISTS friendships_user_b_idx ON friendships(user_b,status);
+
 COMMIT;

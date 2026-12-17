@@ -53,7 +53,7 @@ Security requirements:
 - Store passwords only as salted, adaptive password hashes (Argon2id preferred); never log or return passwords.
 - Store refresh/session tokens hashed server-side, rotate them on refresh and revoke them on logout or compromise.
 - Rate-limit login, registration and recovery; use generic recovery responses to prevent account enumeration.
-- Use TLS for every non-local connection. Do not embed privileged service credentials in 3DS, Android or Windows clients.
+- Use TLS for every non-local connection. Do not embed privileged service credentials in Nintendo client.
 - Authorization is checked on every request, not inferred from hidden UI controls.
 
 ## 4. Creator drafts and immutable uploads
@@ -122,7 +122,31 @@ Do not store raw payment-card data. Payment-provider webhooks must be signature-
 
 Recurring dates such as the 1st and 15th must be defined in an explicit event timezone. Store canonical UTC start/end instants and the display timezone. Publish contest rules, eligibility, judging rubric, reward pool and tie-break rules before entries open. Record judging inputs and reward ledger transaction IDs. Do not let a client calculate or mint rewards.
 
-## 9. Authorization matrix
+
+## 9. Multiplayer rooms and game sessions
+
+| Method | Route | Purpose |
+|---|---|---|
+| POST | /api/v1/catalog/games/{id}/rooms | Host a room for an owned game |
+| POST | /api/v1/game-rooms/join | Join using a room code |
+| GET | /api/v1/game-rooms/{id} | Read room and player presence |
+| POST | /api/v1/game-rooms/{id}/start | Host starts a room |
+| POST | /api/v1/game-rooms/{id}/close | Host closes a room |
+| GET | /api/v1/game-rooms/{id}/ws | Authenticated WebSocket relay |
+
+Rooms enforce published-game access, paid-game ownership, host permissions and player limits. The WebSocket relay accepts bounded input and chat events, stores event history and broadcasts to connected room members. This is a beta relay, not a trusted authoritative game simulation; competitive games must validate important outcomes server-side before ranked play or rewards.
+
+## 10. Marketplace, administrative economy and contests
+
+- Creators can set a published game's NX price and publish approved asset packages to the marketplace.
+- Game and asset purchases require an idempotency key and use atomic double-entry NX transactions.
+- Paid downloads require an ownership record and are served using short-lived private-storage URLs.
+- Only administrators can send NX gifts or issue audited treasury grants. Public registration never creates moderator or administrator roles.
+- Administrators create events with explicit timezones, dates, rules and reward pools. Moderators/admins score entries after the event ends. Finalization distributes the reward pool proportionally to scores, using deterministic remainder allocation and ledger-backed payouts.
+
+These controls require the treasury and event migration to be applied. The locked treasury account cannot log in and must never be exposed as a client identity.
+
+## 11. Authorization matrix
 
 | Capability | Anonymous | Player | Creator | Moderator | Administrator |
 |---|---:|---:|---:|---:|---:|
@@ -137,7 +161,7 @@ Recurring dates such as the 1st and 15th must be defined in an explicit event ti
 
 The backend must enforce ownership and role checks for every object ID. Guessing another user's draft, submission, wallet or event-entry ID must never grant access.
 
-## 10. Minimum acceptance tests before launch
+## 12. Minimum acceptance tests before launch
 
 - Passwords and session tokens never appear in API responses or logs.
 - A user cannot read or modify another user's private draft or wallet.

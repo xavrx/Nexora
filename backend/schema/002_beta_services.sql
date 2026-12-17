@@ -147,4 +147,15 @@ ALTER TABLE community_events
 CREATE UNIQUE INDEX IF NOT EXISTS community_events_recurrence_key_idx
     ON community_events(recurrence_key) WHERE recurrence_key IS NOT NULL;
 
+
+CREATE TABLE IF NOT EXISTS game_cloud_saves (
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    game_id UUID NOT NULL REFERENCES published_games(id) ON DELETE CASCADE,
+    save_data JSONB NOT NULL,
+    revision BIGINT NOT NULL DEFAULT 1 CHECK (revision > 0),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id,game_id),
+    CHECK (octet_length(save_data::text) <= 32768)
+);
+
 COMMIT;

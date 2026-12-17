@@ -1,40 +1,44 @@
-# Nexora backend foundation
+# Nexora backend
 
-This folder contains the first PostgreSQL schema draft for Nexora's online platform.
+The backend is a Node.js API for the Nintendo Nexora beta. It is designed to run privately beside PostgreSQL and S3-compatible object storage.
 
-## Contents
+## Included implementation
 
-- `schema/001_initial.sql`: users, hashed-session storage, creator drafts, immutable submission versions, moderation decisions, published catalog entries, NX wallets and append-only ledger, and community events.
-- `tests/ledger_smoke.sql`: PostgreSQL smoke test for a balanced transfer and the resulting wallet balances.
+- src/server.js: Fastify API with registration, Argon2id password hashing, opaque random bearer sessions stored as SHA-256 hashes, logout, and authenticated profile reads.
+- Creator drafts, short-lived upload intents, server-side package size and SHA-256 verification, immutable submissions and version numbering.
+- Moderator queue and recorded decisions, creator appeals, approval-gated publication and a public catalog.
+- Time-limited authenticated package download URLs.
+- Server-authoritative NX wallet reads and atomic ledger-backed gifts.
+- Event listing and eligible submission entries.
+- Player friend requests and acceptance.
+- schema/001_initial.sql and schema/002_beta_services.sql: PostgreSQL tables and constraints.
+- docker-compose.yml: local PostgreSQL and MinIO services for development.
 
-## Intended deployment
+## Local setup
 
-Use PostgreSQL 15 or newer. Apply migrations through a controlled migration runner in a private backend environment. Do not execute this schema from a 3DS, Android or Windows client. The SQL file is a starting migration, not a deployed service or a complete production migration system.
+1. Install Node.js 22+ and Docker Compose.
+2. Copy .env.example to .env and keep secrets private.
+3. Start services with docker compose up -d.
+4. Install dependencies with npm install.
+5. Apply both migrations to the nexora database in numeric order.
+6. Create the private object bucket named by S3_BUCKET in MinIO.
+7. Start the API with npm start.
 
-## Important transaction rule
+The API listens on port 8080 by default. GET /health checks API and database connectivity.
 
-NX changes must be performed inside one database transaction:
+## Upload protocol
 
-1. Insert one `nx_transactions` row with a unique idempotency key.
-2. Insert all corresponding `nx_ledger_entries` rows.
-3. The trigger updates wallet balances atomically.
-4. A deferred constraint trigger rejects a transaction whose ledger deltas do not sum to zero.
-5. Commit only after all authorization, balance, purchase and policy checks pass.
+The creator requests an upload intent, uploads bytes directly to the short-lived signed object-storage URL, then submits the intent. The API checks object size, downloads the object from private storage, calculates SHA-256 itself and binds that digest to a new immutable submission version. Public catalog downloads are issued as short-lived signed URLs only after publication.
 
-Ledger rows cannot be updated or deleted. Corrections use compensating entries. The application must still enforce actor permissions, purchase ownership, gift limits, idempotency semantics and rate limits. Database triggers are not a substitute for API authorization.
+## Security boundaries
 
-## Automated validation
+- Never expose PostgreSQL or object-storage credentials to a Nintendo client.
+- Use HTTPS and private networking in production; configure trusted CORS origins.
+- Keep object storage private and configure lifecycle cleanup for expired upload intents.
+- The API does not trust client-provided roles, balances, moderation states, hashes or publication state.
+- Moderator and administrator roles must be assigned through a controlled operator process, never through public registration.
+- The NX ledger is database-enforced, but production launch still needs abuse limits, purchase/refund workflows, admin audit tooling, backup/restore drills and independent security review.
 
-The `Validate Nexora backend schema` GitHub Actions workflow starts a disposable PostgreSQL 16 service, applies the schema, verifies a balanced NX transfer, and confirms that an unbalanced transaction is rejected and rolled back. This checks the database foundation only; it does not deploy a production backend.
+## Current status
 
-## Security notes
-
-- `users.password_hash` stores an adaptive password hash, never a raw password.
-- `auth_sessions.token_hash` stores a hash of a high-entropy session token, not the bearer token.
-- Uploaded package objects live in private object storage; `package_object_key` is not a public URL.
-- The API must verify ownership and roles for every requested object.
-- The public 3DS client must never receive database credentials or privileged signing secrets.
-
-## Status
-
-Schema foundation only. No API server, database instance, migration deployment, object storage, payment provider or moderation worker is included or live yet. See [the API contract](../docs/PLATFORM_API_CONTRACT.md) for endpoint behavior and launch acceptance tests.
+The API implementation and schema are committed as beta foundations. They have not yet been deployed to a live host or connected to the 3DS client. CI currently checks JavaScript syntax and runs PostgreSQL schema/ledger smoke tests; a passing run is required before claiming the backend foundation is validated.

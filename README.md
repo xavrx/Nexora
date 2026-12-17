@@ -1,38 +1,44 @@
 # Nexora
 
-Nexora is an experimental game-platform client for the New Nintendo 3DS family, developed by Xavrx.
+Nexora is a creator-first game platform prototype for the New Nintendo 3DS family, developed by Xavrx.
 
-## Current prototype
+## Current 3DS beta foundation
 
-This repository is an early native 3DS prototype, not a complete online platform.
-
-Implemented in the current source:
-- Home navigation for Games, Avatar, Friends and Settings sections.
+The current branch contains an early native client prototype with:
+- Home navigation for Discover, Avatar, Friends and Settings.
 - A small playable movement test using the Circle Pad and A to jump.
+- A Creator Studio preview opened with R from Home.
+- A genre selector for car soccer, football, racing, platformer, adventure, puzzle, simulation and strategy.
+- A local submission-review preview that demonstrates genre-neutral handling.
 - A local-only NX test wallet and developer test panel.
-- Local developer controls are for testing only and do not grant online currency.
 
-## Planned platform features
+The Creator Studio preview is deliberately local: its checks are placeholders and are not a real online moderation bot. It does not upload games, execute user packages, publish content or connect to a server.
 
-The long-term Nexora product vision includes:
-- 2D and 3D Creator Studio with editable scene objects.
-- AI-assisted scene editing and object placement.
-- User accounts, secure authentication and cloud saves.
-- Game publishing, content review and moderation.
-- A marketplace for free and paid creator assets and games.
-- NX wallet, purchase ledger, gifts and recurring community events.
-- Version notifications and safe update workflows.
+## Product rule: creators make the games
+
+Nexora is a user-generated game platform. Players create and submit their own games; Nexora supplies the tools, catalog, publishing pipeline and safety review. The platform team is not expected to build every game in the catalog.
+
+A game is not rejected merely because it belongs to a familiar genre such as car soccer, football or racing. The review system checks security, technical validity, community rules and rights concerns. See [Creator Publishing and Moderation](docs/CREATOR_PUBLISHING_AND_MODERATION.md).
+
+## Planned services — not yet implemented
+
+- Full 2D/3D Creator Studio with editable scene objects.
+- Server-backed AI scene editing and asset generation.
+- Secure user accounts, authentication and cloud saves.
+- Upload service, package scanning, moderation bot and human appeals.
+- Public catalog, game versioning, creator dashboards and reporting.
+- Server-authoritative NX ledger, purchases, refunds, gifts and recurring events.
 - Android and Windows clients alongside the 3DS client.
 
-These planned features are not represented as implemented until their services, clients and tests are present. Advanced AI editing, online accounts, payments, voice chat, cloud saves, gifting and online moderation require backend services and are not included in this local prototype.
+These features are not represented as implemented until their services, clients and tests exist. Advanced AI editing, online accounts, payments, gifting, cloud saves and online moderation are not connected in this prototype.
 
 ## Security and economy
 
-Never put passwords, API secrets, signing keys or private authorization tokens in this public repository. The local developer panel is not an authentication mechanism and must never be used to authorize online wallet changes. Online NX balances, purchases and gifts must be validated by a trusted server.
+Never put passwords, API secrets, signing keys or private authorization tokens in this public repository. The local developer panel is not an authentication mechanism and must never authorize online wallet changes. Online NX balances, purchases and gifts must be validated by a trusted server.
 
-## Build
+## Build and releases
 
-The GitHub Actions workflow builds and packages the Nintendo 3DS application as a CIA when the toolchain and packaging steps succeed. A release should only be considered available after the workflow succeeds and the CIA artifact is verified.
+GitHub Actions is configured to build and package the 3DS client as a CIA. A CIA should only be considered available after the workflow succeeds and its artifact is verified. No release should be announced from a failed or unverified build.
 
 ## Supported target
 

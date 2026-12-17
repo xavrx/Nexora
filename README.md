@@ -47,3 +47,8 @@ A versioned draft API contract now documents identity, creator uploads, immutabl
 ## Beta scope
 
 Nexora beta is focused exclusively on the Nintendo 3DS family: New Nintendo 3DS, New Nintendo 3DS XL and New Nintendo 2DS XL. Android and Windows are explicitly out of scope until after the Nintendo beta.
+
+
+## Nintendo online client configuration
+
+The 3DS Online screen reads the API base URL from sdmc:/3ds/Nexora/server.txt. Put only the deployed HTTPS base URL in that file, for example https://api.example.invalid (without a trailing slash). The current client supports API health checks, account registration/sign-in/sign-out and a catalog request. Sessions are kept in memory for the current app run and are revoked when the app exits. Do not use an HTTP URL over the public internet.

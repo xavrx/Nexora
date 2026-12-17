@@ -14,13 +14,15 @@ typedef enum {
 } Page;
 
 typedef enum { OBJ_PLAYER, OBJ_PLATFORM, OBJ_COIN, OBJ_ENEMY } ObjectType;
-typedef struct { int x, y; ObjectType type; } SceneObject;
+typedef struct { int x, y, z; ObjectType type; } SceneObject;
+typedef struct { int32_t x, y, type; } SceneObjectV1;
 #define MAX_SCENE_OBJECTS 24
 #define NEXORA_PACKAGE_MAGIC 0x3158454Eu
-#define NEXORA_PACKAGE_VERSION 1u
+#define NEXORA_PACKAGE_VERSION 2u
 typedef struct { uint32_t magic; uint16_t version; uint16_t object_count; } NexPackageHeader;
 _Static_assert(sizeof(NexPackageHeader) == 8, "NEX header must be 8 bytes");
-_Static_assert(sizeof(SceneObject) == 12, "NEX scene object must be 12 bytes");
+_Static_assert(sizeof(SceneObject) == 16, "NEX v2 scene object must be 16 bytes");
+_Static_assert(sizeof(SceneObjectV1) == 12, "NEX v1 scene object must be 12 bytes");
 static SceneObject scene_objects[MAX_SCENE_OBJECTS];
 static unsigned int scene_count = 0;
 static unsigned int selected_object = 0;
@@ -49,10 +51,10 @@ static char object_symbol(ObjectType type) {
 }
 static void editor_default_scene(void) {
     scene_count = 4;
-    scene_objects[0] = (SceneObject){5, 9, OBJ_PLAYER};
-    scene_objects[1] = (SceneObject){12, 11, OBJ_PLATFORM};
-    scene_objects[2] = (SceneObject){22, 8, OBJ_COIN};
-    scene_objects[3] = (SceneObject){31, 10, OBJ_ENEMY};
+    scene_objects[0] = (SceneObject){5, 9, 0, OBJ_PLAYER};
+    scene_objects[1] = (SceneObject){12, 11, 0, OBJ_PLATFORM};
+    scene_objects[2] = (SceneObject){22, 8, 2, OBJ_COIN};
+    scene_objects[3] = (SceneObject){31, 10, 1, OBJ_ENEMY};
     selected_object = 0;
 }
 static bool editor_save(void) {
@@ -71,14 +73,23 @@ static bool editor_load(void) {
     if (!file) return false;
     NexPackageHeader header = {0};
     bool ok = fread(&header, sizeof(header), 1, file) == 1 &&
-              header.magic == NEXORA_PACKAGE_MAGIC && header.version == NEXORA_PACKAGE_VERSION &&
-              header.object_count > 0 && header.object_count <= MAX_SCENE_OBJECTS &&
-              fread(scene_objects, sizeof(SceneObject), header.object_count, file) == header.object_count;
+              header.magic == NEXORA_PACKAGE_MAGIC &&
+              (header.version == 1 || header.version == NEXORA_PACKAGE_VERSION) &&
+              header.object_count > 0 && header.object_count <= MAX_SCENE_OBJECTS;
+    if (ok && header.version == 1) {
+        SceneObjectV1 legacy[MAX_SCENE_OBJECTS];
+        ok = fread(legacy, sizeof(SceneObjectV1), header.object_count, file) == header.object_count;
+        if (ok) for (unsigned int i = 0; i < header.object_count; i++)
+            scene_objects[i] = (SceneObject){legacy[i].x, legacy[i].y, 0, (ObjectType)legacy[i].type};
+    } else if (ok) {
+        ok = fread(scene_objects, sizeof(SceneObject), header.object_count, file) == header.object_count;
+    }
     fclose(file);
     if (ok) {
         for (unsigned int i = 0; i < header.object_count; i++) {
             if (scene_objects[i].x < 1 || scene_objects[i].x > 38 ||
                 scene_objects[i].y < 1 || scene_objects[i].y > 12 ||
+                scene_objects[i].z < 0 || scene_objects[i].z > 12 ||
                 scene_objects[i].type < OBJ_PLAYER || scene_objects[i].type > OBJ_ENEMY) {
                 ok = false;
                 break;
@@ -201,9 +212,11 @@ int main(void) {
             if (kDown & KEY_DOWN) scene_objects[selected_object].y = clamp_int(scene_objects[selected_object].y + 1, 1, 12);
             if (kDown & KEY_R) selected_object = (selected_object + 1) % scene_count;
             if (kDown & KEY_Y) scene_objects[selected_object].type = (ObjectType)((scene_objects[selected_object].type + 1) % 4);
+            if (kDown & KEY_ZL) scene_objects[selected_object].z = clamp_int(scene_objects[selected_object].z - 1, 0, 12);
+            if (kDown & KEY_ZR) scene_objects[selected_object].z = clamp_int(scene_objects[selected_object].z + 1, 0, 12);
             if (kDown & KEY_A) {
                 if (scene_count < MAX_SCENE_OBJECTS) {
-                    scene_objects[scene_count++] = (SceneObject){20, 6, OBJ_COIN};
+                    scene_objects[scene_count++] = (SceneObject){20, 6, 0, OBJ_COIN};
                     selected_object = scene_count - 1;
                 }
             }

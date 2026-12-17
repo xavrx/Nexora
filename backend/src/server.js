@@ -241,6 +241,24 @@ app.get("/api/v1/marketplace/assets",async req=>{
   const q=String(req.query?.q||"").slice(0,80),limit=Math.max(1,Math.min(50,Number(req.query?.limit)||20));
   const r=await pool.query("SELECT a.id,a.title,a.description,a.price_nx,u.username AS creator FROM marketplace_assets a JOIN users u ON u.id=a.creator_id WHERE a.status='approved' AND ($1='' OR a.title ILIKE '%'||$1||'%') ORDER BY a.created_at DESC LIMIT $2",[q,limit]);return {items:r.rows};
 });
+app.get("/api/v1/moderation/reports",{preHandler:role("moderator","administrator")},async()=>{
+  const r=await pool.query("SELECT r.id,r.reason,r.status,r.created_at,g.id AS game_id,g.title,u.username AS reporter FROM game_reports r JOIN published_games g ON g.id=r.game_id JOIN users u ON u.id=r.reporter_id WHERE r.status IN ('open','reviewing') ORDER BY r.created_at LIMIT 100");
+  return {items:r.rows};
+});
+app.post("/api/v1/moderation/reports/:id/decision",{preHandler:role("moderator","administrator")},async req=>{
+  const decision=req.body?.decision;
+  if(!["dismiss","resolve","remove_game"].includes(decision))error(400,"INVALID_REPORT_DECISION","Decision must be dismiss, resolve or remove_game.");
+  const c=await pool.connect();
+  try{
+    await c.query("BEGIN");
+    const report=await c.query("SELECT id,game_id FROM game_reports WHERE id=$1 FOR UPDATE",[req.params.id]);
+    if(!report.rowCount)error(404,"REPORT_NOT_FOUND","Report not found.");
+    if(decision==="remove_game")await c.query("UPDATE published_games SET visibility='suspended' WHERE id=$1",[report.rows[0].game_id]);
+    const status=decision==="dismiss"?"dismissed":"resolved";
+    await c.query("UPDATE game_reports SET status=$1 WHERE id=$2",[status,req.params.id]);
+    await c.query("COMMIT");return {report_id:req.params.id,status,game_suspended:decision==="remove_game"};
+  }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
+});
 app.post("/api/v1/moderation/assets/:id/decision",{preHandler:role("moderator","administrator")},async req=>{
   const decision=req.body?.decision;if(!["approve","reject"].includes(decision))error(400,"INVALID_DECISION","Decision must be approve or reject.");
   const r=await pool.query("UPDATE marketplace_assets SET status=$1 WHERE id=$2 AND status='pending' RETURNING id,status",[decision==="approve"?"approved":"rejected",req.params.id]);

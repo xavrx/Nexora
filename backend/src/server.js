@@ -277,7 +277,25 @@ app.get("/api/v1/economy/wallet",{preHandler:auth},async req=>{
   const h=await pool.query("SELECT e.delta_nx,e.created_at,t.reason FROM nx_ledger_entries e JOIN nx_transactions t ON t.id=e.transaction_id WHERE e.user_id=$1 ORDER BY e.id DESC LIMIT 30",[req.account.id]);
   return {wallet:w.rows[0],recent_entries:h.rows};
 });
-app.post("/api/v1/economy/gifts",{preHandler:auth},async req=>{
+app.post("/api/v1/admin/nx/grants",{preHandler:role("administrator")},async req=>{
+  const b=req.body||{},key=req.headers["idempotency-key"];
+  if(typeof b.recipient!=="string" || !Number.isSafeInteger(b.amount) || b.amount<1 || b.amount>1000000 || typeof key!=="string" || key.length<8 || key.length>128)error(400,"INVALID_GRANT","Recipient, 1–1,000,000 NX and Idempotency-Key are required.");
+  const c=await pool.connect();
+  try{
+    await c.query("BEGIN");
+    const target=await c.query("SELECT id FROM users WHERE lower(username)=lower($1) AND status='active'",[b.recipient]);
+    if(!target.rowCount)error(404,"RECIPIENT_NOT_FOUND","Recipient not found.");
+    const treasuryId="00000000-0000-4000-8000-000000000099",targetId=target.rows[0].id;
+    const ids=[treasuryId,targetId].sort();
+    const wallets=await c.query("SELECT user_id,balance_nx FROM nx_wallets WHERE user_id=ANY($1::uuid[]) ORDER BY user_id FOR UPDATE",[ids]);
+    if(wallets.rowCount!==2)error(409,"WALLET_UNAVAILABLE","Wallet unavailable.");
+    if(Number(wallets.rows.find(x=>x.user_id===treasuryId).balance_nx)<b.amount)error(409,"TREASURY_LIMIT","Promotional treasury is insufficient.");
+    const tx=await c.query("INSERT INTO nx_transactions(idempotency_key,actor_id,reason,related_object_id) VALUES($1,$2,'admin_nx_grant',$3) RETURNING id",[key,req.account.id,targetId]);
+    await c.query("INSERT INTO nx_ledger_entries(transaction_id,user_id,delta_nx) VALUES($1,$2,$3),($1,$4,$5)",[tx.rows[0].id,treasuryId,-b.amount,targetId,b.amount]);
+    await c.query("COMMIT");return {ok:true,recipient:b.recipient,granted_nx:b.amount,audit_transaction_id:tx.rows[0].id};
+  }catch(e){await c.query("ROLLBACK");if(e.code==="23505")error(409,"IDEMPOTENCY_REPLAY","This Idempotency-Key has already been used.");throw e;}finally{c.release();}
+});
+app.post("/api/v1/economy/gifts",{preHandler:role("administrator")},async req=>{
   const b=req.body||{}; if(typeof b.recipient!=="string" || !Number.isSafeInteger(b.amount) || b.amount<1 || b.amount>10000) error(400,"INVALID_GIFT","Recipient and 1–10,000 NX amount are required.");
   const c=await pool.connect();
   try { await c.query("BEGIN"); const u=await c.query("SELECT id FROM users WHERE lower(username)=lower($1) AND status='active'",[b.recipient]); if(!u.rowCount) error(404,"RECIPIENT_NOT_FOUND","Recipient not found.");
@@ -289,6 +307,55 @@ app.post("/api/v1/economy/gifts",{preHandler:auth},async req=>{
     await c.query("INSERT INTO nx_ledger_entries(transaction_id,user_id,delta_nx) VALUES($1,$2,$3),($1,$4,$5)",[tx.rows[0].id,req.account.id,-b.amount,target,b.amount]);
     await c.query("COMMIT"); return {ok:true,amount_nx:b.amount,recipient:b.recipient};
   } catch(e) { await c.query("ROLLBACK"); throw e; } finally { c.release(); }
+});
+app.post("/api/v1/admin/events",{preHandler:role("administrator")},async req=>{
+  const b=req.body||{},start=new Date(b.starts_at),end=new Date(b.ends_at);
+  if(typeof b.title!=="string" || b.title.trim().length<3 || b.title.length>100 || typeof b.timezone!=="string" || !Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end<=start || !Number.isSafeInteger(b.reward_pool_nx) || b.reward_pool_nx<0 || b.reward_pool_nx>100000000)error(400,"INVALID_EVENT","Title, timezone, dates and a valid reward pool are required.");
+  const r=await pool.query("INSERT INTO community_events(title,rules,timezone,starts_at,ends_at,reward_pool_nx,created_by) VALUES($1,$2::jsonb,$3,$4,$5,$6,$7) RETURNING *",[b.title.trim(),JSON.stringify(b.rules||{}),b.timezone,start,end,b.reward_pool_nx,req.account.id]);
+  return {event:r.rows[0]};
+});
+app.post("/api/v1/admin/events/:id/judging",{preHandler:role("moderator","administrator")},async req=>{
+  const b=req.body||{};
+  if(typeof b.entry_id!=="string" || typeof b.score!=="number" || !Number.isFinite(b.score) || b.score<0 || b.score>1000)error(400,"INVALID_SCORE","Entry ID and a score from 0 to 1000 are required.");
+  const event=await pool.query("SELECT id,ends_at,finalized_at FROM community_events WHERE id=$1",[req.params.id]);
+  if(!event.rowCount || event.rows[0].finalized_at || new Date(event.rows[0].ends_at)>new Date())error(409,"JUDGING_CLOSED","Judging opens after the event ends and before finalization.");
+  const entry=await pool.query("SELECT id FROM event_entries WHERE id=$1 AND event_id=$2",[b.entry_id,req.params.id]);
+  if(!entry.rowCount)error(404,"ENTRY_NOT_FOUND","Event entry not found.");
+  try{const r=await pool.query("INSERT INTO event_judging(event_id,entry_id,judge_id,score,notes) VALUES($1,$2,$3,$4,$5) RETURNING id,score",[req.params.id,b.entry_id,req.account.id,b.score,String(b.notes||"").slice(0,1000)]);return {judging:r.rows[0]};}
+  catch(e){if(e.code==="23505")error(409,"ALREADY_JUDGED","You have already scored this entry.");throw e;}
+});
+app.post("/api/v1/admin/events/:id/finalize",{preHandler:role("administrator")},async req=>{
+  const c=await pool.connect();
+  try{
+    await c.query("BEGIN");
+    const event=await c.query("SELECT id,reward_pool_nx,ends_at,finalized_at FROM community_events WHERE id=$1 FOR UPDATE",[req.params.id]);
+    if(!event.rowCount)error(404,"EVENT_NOT_FOUND","Event not found.");
+    const ev=event.rows[0];if(ev.finalized_at)error(409,"EVENT_FINALIZED","Event was already finalized.");
+    if(new Date(ev.ends_at)>new Date())error(409,"EVENT_NOT_ENDED","Event cannot be finalized before it ends.");
+    const scores=await c.query("SELECT e.id,e.creator_id,COALESCE(SUM(j.score),0)::numeric AS total_score FROM event_entries e LEFT JOIN event_judging j ON j.entry_id=e.id WHERE e.event_id=$1 GROUP BY e.id,e.creator_id HAVING COALESCE(SUM(j.score),0)>0 ORDER BY total_score DESC,e.id",[req.params.id]);
+    if(!scores.rowCount)error(409,"NO_SCORES","At least one entry must receive a score.");
+    const poolAmount=BigInt(ev.reward_pool_nx), total=scores.rows.reduce((n,x)=>n+BigInt(Math.round(Number(x.total_score)*100)),0n);
+    const awards=scores.rows.map(x=>({entry:x.id,user:x.creator_id,score:BigInt(Math.round(Number(x.total_score)*100)),reward:0n,remainder:0n}));
+    let allocated=0n;
+    for(const a of awards){const numerator=poolAmount*a.score;a.reward=numerator/total;a.remainder=numerator%total;allocated+=a.reward;}
+    let left=poolAmount-allocated;
+    awards.sort((a,b)=>a.remainder===b.remainder?String(a.entry).localeCompare(String(b.entry)):(a.remainder>b.remainder?-1:1));
+    for(let i=0;left>0n;i++,left--)awards[i%awards.length].reward++;
+    const treasuryId="00000000-0000-4000-8000-000000000099";
+    const users=[...new Set([treasuryId,...awards.map(x=>x.user)])].sort();
+    const wallets=await c.query("SELECT user_id,balance_nx FROM nx_wallets WHERE user_id=ANY($1::uuid[]) ORDER BY user_id FOR UPDATE",[users]);
+    if(wallets.rowCount!==users.length)error(409,"WALLET_UNAVAILABLE","A reward wallet is unavailable.");
+    if(BigInt(wallets.rows.find(x=>x.user_id===treasuryId).balance_nx)<poolAmount)error(409,"TREASURY_LIMIT","Promotional treasury cannot fund this event.");
+    for(const a of awards){
+      if(a.reward===0n)continue;
+      const tx=await c.query("INSERT INTO nx_transactions(idempotency_key,actor_id,reason,related_object_id) VALUES($1,$2,'event_reward',$3) RETURNING id",["event:"+req.params.id+":"+a.entry,req.account.id,a.entry]);
+      await c.query("INSERT INTO nx_ledger_entries(transaction_id,user_id,delta_nx) VALUES($1,$2,$3),($1,$4,$5)",[tx.rows[0].id,treasuryId,(-a.reward).toString(),a.user,a.reward.toString()]);
+      await c.query("UPDATE event_entries SET reward_transaction_id=$1 WHERE id=$2",[tx.rows[0].id,a.entry]);
+    }
+    await c.query("UPDATE community_events SET finalized_at=now() WHERE id=$1",[req.params.id]);
+    await c.query("COMMIT");
+    return {event_id:req.params.id,finalized:true,rewards:awards.map(a=>({entry_id:a.entry,user_id:a.user,reward_nx:a.reward.toString()}))};
+  }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
 });
 app.get("/api/v1/events",async()=>{const r=await pool.query("SELECT id,title,rules,timezone,starts_at,ends_at,reward_pool_nx FROM community_events ORDER BY starts_at LIMIT 50");return {items:r.rows};});
 app.post("/api/v1/events/:id/entries",{preHandler:auth},async req=>{

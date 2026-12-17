@@ -8,7 +8,8 @@ typedef enum {
     PAGE_GAMES,
     PAGE_AVATAR,
     PAGE_FRIENDS,
-    PAGE_SETTINGS
+    PAGE_SETTINGS,
+    PAGE_DEV
 } Page;
 
 static const char *page_name(Page page) {
@@ -17,6 +18,7 @@ static const char *page_name(Page page) {
         case PAGE_AVATAR: return "Avatar";
         case PAGE_FRIENDS: return "Friends";
         case PAGE_SETTINGS: return "Settings";
+        case PAGE_DEV: return "Developer";
         default: return "Nexora";
     }
 }
@@ -32,18 +34,41 @@ int main(void) {
     consoleInit(GFX_TOP, NULL);
 
     Page page = PAGE_HOME;
-
-    // First playable movement test: Circle Pad controls the avatar.
     int player_x = 20;
     int player_y = 7;
     bool jumping = false;
     int jump_frames = 0;
 
+    // Local-only test wallet. This is not connected to an online economy.
+    uint32_t nx_balance = 250;
+    bool nx_unlimited = false;
+    bool secret_combo_latched = false;
+
     while (aptMainLoop()) {
         hidScanInput();
         u32 kDown = hidKeysDown();
+        u32 kHeld = hidKeysHeld();
 
-        if (page == PAGE_GAMES) {
+        const u32 secret_combo = KEY_DOWN | KEY_B | KEY_Y | KEY_R;
+        if ((kHeld & secret_combo) == secret_combo) {
+            if (!secret_combo_latched) {
+                page = PAGE_DEV;
+                secret_combo_latched = true;
+            }
+        } else {
+            secret_combo_latched = false;
+        }
+
+        if (page == PAGE_DEV) {
+            if (kDown & KEY_A) nx_unlimited = !nx_unlimited;
+            if (kDown & KEY_X) {
+                if (nx_balance <= UINT32_MAX - 1000)
+                    nx_balance += 1000;
+                else
+                    nx_balance = UINT32_MAX;
+            }
+            if (kDown & KEY_B) page = PAGE_HOME;
+        } else if (page == PAGE_GAMES) {
             circlePosition circle;
             hidCircleRead(&circle);
             const int deadzone = 40;
@@ -73,11 +98,21 @@ int main(void) {
         }
 
         consoleClear();
-        printf("\x1b[1;1HNEXORA 0.2.0 - CIRCLE PAD TEST");
+        printf("\x1b[1;1HNEXORA 0.3.0 - BETA FOUNDATION");
         printf("\x1b[3;1H%s", page_name(page));
 
-        if (page == PAGE_GAMES) {
-            printf("\x1b[5;1HMove with the CIRCLE PAD - not the D-Pad");
+        if (page == PAGE_DEV) {
+            printf("\x1b[5;1HDEVELOPER TEST PANEL");
+            printf("\x1b[7;1H[A] Unlimited NX: %s", nx_unlimited ? "ON" : "OFF");
+            printf("\x1b[8;1H[X] Add 1,000 test NX");
+            printf("\x1b[10;1HTest wallet: %s", nx_unlimited ? "UNLIMITED" : "LOCAL ONLY");
+            if (!nx_unlimited)
+                printf("\x1b[11;1HBalance: %lu NX", (unsigned long)nx_balance);
+            printf("\x1b[14;1HThis panel affects this local test build only.");
+            printf("\x1b[15;1HIt cannot grant online currency or gifts.");
+            printf("\x1b[17;1H[B] Back to Home");
+        } else if (page == PAGE_GAMES) {
+            printf("\x1b[5;1HMove with the CIRCLE PAD");
             printf("\x1b[6;1H+---------------------------------------+");
             for (int row = 0; row < 13; row++) {
                 printf("\x1b[%d;1H|", 7 + row);
@@ -93,7 +128,6 @@ int main(void) {
             }
             printf("\x1b[21;1H+---------------------------------------+");
             printf("\x1b[23;1H[A] Jump    [B] Back to Home");
-            printf("\x1b[24;1HStick X:%d Y:%d", player_x, player_y);
         } else {
             printf("\x1b[5;1H[A] Games - Circle Pad movement test");
             printf("\x1b[6;1H[B] Avatar");
@@ -101,8 +135,9 @@ int main(void) {
             printf("\x1b[8;1H[Y] Settings");
             printf("\x1b[9;1H[L] Home");
             printf("\x1b[10;1H[START] Exit");
-            printf("\x1b[13;1HFirst playable milestone: analog movement.");
-            printf("\x1b[14;1HThe D-Pad is not used for character movement.");
+            printf("\x1b[13;1HLocal NX test balance: %lu", (unsigned long)nx_balance);
+            printf("\x1b[14;1HOnline accounts, cloud saves and purchases");
+            printf("\x1b[15;1Hare not connected in this prototype.");
         }
 
         gfxFlushBuffers();

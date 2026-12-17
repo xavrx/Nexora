@@ -127,7 +127,7 @@ app.post("/api/v1/creator/submissions/:id/appeals",{preHandler:auth},async req=>
   try { await c.query("BEGIN"); const s=await c.query("SELECT id,state FROM submissions WHERE id=$1 AND creator_id=$2 FOR UPDATE",[req.params.id,req.account.id]);
     if(!s.rowCount || s.rows[0].state!=="rejected") error(409,"APPEAL_NOT_ALLOWED","Only rejected submissions can be appealed.");
     await c.query("UPDATE submissions SET state='appealed' WHERE id=$1",[req.params.id]);
-    await c.query("INSERT INTO moderation_reviews(submission_id,decision,rule_ids,evidence,scanner_version,explanation) VALUES($1,'needs_human_review','[]','[{""type"":""creator_appeal""}]','appeal-v1',$2)",[req.params.id,note.trim()]);
+    await c.query("INSERT INTO moderation_reviews(submission_id,decision,rule_ids,evidence,scanner_version,explanation) VALUES($1,'needs_human_review','[]','[{"type":"creator_appeal"}]','appeal-v1',$2)",[req.params.id,note.trim()]);
     await c.query("COMMIT"); return {submission_id:req.params.id,state:"appealed"};
   } catch(e) { await c.query("ROLLBACK"); throw e; } finally { c.release(); }
 });
@@ -156,6 +156,12 @@ app.post("/api/v1/creator/submissions/:id/publish",{preHandler:auth},async req=>
 app.get("/api/v1/catalog/games",async req=>{
   const q=String(req.query?.q||"").slice(0,80), limit=Math.max(1,Math.min(50,Number(req.query?.limit)||20));
   const r=await pool.query("SELECT g.id,g.slug,g.title,g.price_nx,g.published_at,u.username AS creator,d.description,d.genre,gv.version_label FROM published_games g JOIN users u ON u.id=g.creator_id JOIN submissions s ON s.id=g.submission_id JOIN creator_drafts d ON d.id=s.draft_id LEFT JOIN game_versions gv ON gv.submission_id=s.id WHERE g.visibility='public' AND ($1='' OR g.title ILIKE '%'||$1||'%' OR d.genre ILIKE '%'||$1||'%') ORDER BY g.published_at DESC LIMIT $2",[q,limit]); return {items:r.rows};
+});
+app.get("/api/v1/catalog/games/:id/download",{preHandler:auth},async req=>{
+  const r=await pool.query("SELECT s.package_object_key FROM published_games g JOIN submissions s ON s.id=g.submission_id WHERE (g.id::text=$1 OR g.slug=$1) AND g.visibility='public'",[req.params.id]);
+  if(!r.rowCount) error(404,"GAME_NOT_FOUND","Game not found.");
+  const url=await getSignedUrl(s3,new GetObjectCommand({Bucket:bucket,Key:r.rows[0].package_object_key}),{expiresIn:300});
+  return {download_url:url,expires_in_seconds:300};
 });
 app.get("/api/v1/catalog/games/:id",async req=>{
   const r=await pool.query("SELECT g.id,g.slug,g.title,g.price_nx,u.username AS creator,d.description,d.genre,s.package_bytes,gv.version_label FROM published_games g JOIN users u ON u.id=g.creator_id JOIN submissions s ON s.id=g.submission_id JOIN creator_drafts d ON d.id=s.draft_id LEFT JOIN game_versions gv ON gv.submission_id=s.id WHERE (g.id::text=$1 OR g.slug=$1) AND g.visibility='public'",[req.params.id]);
@@ -193,6 +199,14 @@ app.post("/api/v1/events/:id/entries",{preHandler:auth},async req=>{
 });
 app.get("/api/v1/friends",{preHandler:auth},async req=>{
   const r=await pool.query("SELECT u.id,u.username FROM friendships f JOIN users u ON u.id=CASE WHEN f.user_a=$1 THEN f.user_b ELSE f.user_a END WHERE (f.user_a=$1 OR f.user_b=$1) AND f.status='accepted' ORDER BY u.username",[req.account.id]);return {items:r.rows};
+});
+app.post("/api/v1/friends/:username/accept",{preHandler:auth},async req=>{
+  const other=await pool.query("SELECT id FROM users WHERE lower(username)=lower($1) AND status='active'",[req.params.username]);
+  if(!other.rowCount) error(404,"USER_NOT_FOUND","Player not found.");
+  const ids=[req.account.id,other.rows[0].id].sort();
+  const r=await pool.query("UPDATE friendships SET status='accepted' WHERE user_a=$1 AND user_b=$2 AND requested_by<>$3 RETURNING status",[ids[0],ids[1],req.account.id]);
+  if(!r.rowCount) error(404,"FRIEND_REQUEST_NOT_FOUND","No incoming friend request was found.");
+  return {status:"accepted"};
 });
 app.post("/api/v1/friends/:username",{preHandler:auth},async req=>{
   const u=await pool.query("SELECT id FROM users WHERE lower(username)=lower($1) AND status='active'",[req.params.username]); if(!u.rowCount) error(404,"USER_NOT_FOUND","Player not found.");

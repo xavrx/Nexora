@@ -118,6 +118,8 @@ int main(void) {
     char session_token[96] = {0};
     char signed_in_username[32] = {0};
     char account_status[128] = "Not signed in";
+    char catalog_response[512] = {0};
+    bool catalog_loaded = false;
     bool signed_in = false;
 
     // Local demo data only. No online account or economy is connected.
@@ -218,6 +220,11 @@ int main(void) {
                     }
                 }
                 memset(password, 0, sizeof(password));
+            }
+            if (kDown & KEY_R) {
+                u32 catalog_status = 0;
+                catalog_loaded = nexora_api_get("/api/v1/catalog/games", signed_in ? session_token : NULL, catalog_response, sizeof(catalog_response), &catalog_status);
+                if (!catalog_loaded) snprintf(account_status, sizeof(account_status), "Catalog request failed (HTTP %lu)", (unsigned long)catalog_status);
             }
             if (kDown & KEY_Y) {
                 char username[32] = {0}, email[96] = {0}, password[128] = {0};

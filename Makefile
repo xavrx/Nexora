@@ -15,10 +15,10 @@ APP_AUTHOR := Xavrx
 ICON := icon.png
 
 # The 3DS ABI requires hard-float and the soft thread pointer model.
-ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
+ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard
 
 CFLAGS := -g -Wall -O2 -mword-relocations -ffunction-sections $(ARCH) -I$(DEVKITPRO)/libctru/include
-CFLAGS += -D__3DS__
+CFLAGS += -D__3DS__ -mtp=soft
 export CFLAGS
 CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++11
 ASFLAGS := -g $(ARCH)

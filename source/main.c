@@ -16,7 +16,9 @@ typedef enum {
 typedef enum { OBJ_PLAYER, OBJ_PLATFORM, OBJ_COIN, OBJ_ENEMY } ObjectType;
 typedef struct { int x, y; ObjectType type; } SceneObject;
 #define MAX_SCENE_OBJECTS 24
-#define SCENE_MAGIC 0x4E585343u
+#define NEXORA_PACKAGE_MAGIC 0x4E455831u
+#define NEXORA_PACKAGE_VERSION 1u
+typedef struct { uint32_t magic; uint16_t version; uint16_t object_count; } NexPackageHeader;
 static SceneObject scene_objects[MAX_SCENE_OBJECTS];
 static unsigned int scene_count = 0;
 static unsigned int selected_object = 0;
@@ -54,26 +56,24 @@ static void editor_default_scene(void) {
 static bool editor_save(void) {
     mkdir("sdmc:/3ds", 0777);
     mkdir("sdmc:/3ds/Nexora", 0777);
-    FILE *file = fopen("sdmc:/3ds/Nexora/scene.dat", "wb");
+    FILE *file = fopen("sdmc:/3ds/Nexora/MyGame.nex", "wb");
     if (!file) return false;
-    uint32_t magic = SCENE_MAGIC;
-    bool ok = fwrite(&magic, sizeof(magic), 1, file) == 1 &&
-              fwrite(&scene_count, sizeof(scene_count), 1, file) == 1 &&
+    NexPackageHeader header = {NEXORA_PACKAGE_MAGIC, NEXORA_PACKAGE_VERSION, (uint16_t)scene_count};
+    bool ok = fwrite(&header, sizeof(header), 1, file) == 1 &&
               fwrite(scene_objects, sizeof(SceneObject), scene_count, file) == scene_count;
     fclose(file);
     return ok;
 }
 static bool editor_load(void) {
-    FILE *file = fopen("sdmc:/3ds/Nexora/scene.dat", "rb");
+    FILE *file = fopen("sdmc:/3ds/Nexora/MyGame.nex", "rb");
     if (!file) return false;
-    uint32_t magic = 0;
-    unsigned int count = 0;
-    bool ok = fread(&magic, sizeof(magic), 1, file) == 1 &&
-              fread(&count, sizeof(count), 1, file) == 1 &&
-              magic == SCENE_MAGIC && count > 0 && count <= MAX_SCENE_OBJECTS &&
-              fread(scene_objects, sizeof(SceneObject), count, file) == count;
+    NexPackageHeader header = {0};
+    bool ok = fread(&header, sizeof(header), 1, file) == 1 &&
+              header.magic == NEXORA_PACKAGE_MAGIC && header.version == NEXORA_PACKAGE_VERSION &&
+              header.object_count > 0 && header.object_count <= MAX_SCENE_OBJECTS &&
+              fread(scene_objects, sizeof(SceneObject), header.object_count, file) == header.object_count;
     fclose(file);
-    if (ok) { scene_count = count; selected_object = 0; }
+    if (ok) { scene_count = header.object_count; selected_object = 0; }
     return ok;
 }
 
@@ -121,6 +121,10 @@ int main(void) {
     char catalog_response[512] = {0};
     bool catalog_loaded = false;
     bool signed_in = false;
+    float player_velocity_y = 0.0f;
+    bool player_grounded = false;
+    bool game_over = false;
+    unsigned int game_score = 0;
 
     // Local demo data only. No online account or economy is connected.
     uint32_t nx_balance = 250;
@@ -198,7 +202,7 @@ int main(void) {
                 }
             }
             if (kDown & KEY_L) editor_save();
-            if (kDown & KEY_START) page = PAGE_TEST;
+            if (kDown & KEY_START) { page = PAGE_TEST; player_velocity_y = 0.0f; player_grounded = false; game_over = false; game_score = 0; }
             if (kDown & KEY_B) page = PAGE_CREATOR;
         } else if (page == PAGE_ONLINE) {
             if (kDown & KEY_A) {
@@ -258,11 +262,47 @@ int main(void) {
         } else if (page == PAGE_TEST) {
             circlePosition circle;
             hidCircleRead(&circle);
-            if (scene_count > 0) {
-                if (circle.dx > 40) scene_objects[0].x = clamp_int(scene_objects[0].x + 1, 1, 38);
-                if (circle.dx < -40) scene_objects[0].x = clamp_int(scene_objects[0].x - 1, 1, 38);
-                if (circle.dy > 40) scene_objects[0].y = clamp_int(scene_objects[0].y - 1, 1, 12);
-                if (circle.dy < -40) scene_objects[0].y = clamp_int(scene_objects[0].y + 1, 1, 12);
+            if (!game_over && scene_count > 0) {
+                if (circle.dx > 60) scene_objects[0].x = clamp_int(scene_objects[0].x + 1, 1, 38);
+                if (circle.dx < -60) scene_objects[0].x = clamp_int(scene_objects[0].x - 1, 1, 38);
+                if ((kDown & KEY_A) && player_grounded) {
+                    player_velocity_y = -3.2f;
+                    player_grounded = false;
+                }
+                player_velocity_y += 0.35f;
+                if (player_velocity_y > 2.5f) player_velocity_y = 2.5f;
+                int old_y = scene_objects[0].y;
+                int next_y = clamp_int(old_y + (int)(player_velocity_y > 0 ? 1 : (player_velocity_y < 0 ? -1 : 0)), 1, 12);
+                scene_objects[0].y = next_y;
+                player_grounded = false;
+                if (player_velocity_y >= 0.0f) {
+                    for (unsigned int i = 1; i < scene_count; i++) {
+                        if (scene_objects[i].type == OBJ_PLATFORM &&
+                            scene_objects[0].x == scene_objects[i].x &&
+                            old_y < scene_objects[i].y && next_y >= scene_objects[i].y - 1) {
+                            scene_objects[0].y = scene_objects[i].y - 1;
+                            player_velocity_y = 0.0f;
+                            player_grounded = true;
+                        }
+                    }
+                    if (scene_objects[0].y >= 11) {
+                        scene_objects[0].y = 11;
+                        player_velocity_y = 0.0f;
+                        player_grounded = true;
+                    }
+                }
+                for (unsigned int i = 1; i < scene_count; ) {
+                    if (scene_objects[i].x == scene_objects[0].x && scene_objects[i].y == scene_objects[0].y) {
+                        if (scene_objects[i].type == OBJ_COIN) {
+                            game_score += 10;
+                            for (unsigned int j = i; j + 1 < scene_count; j++) scene_objects[j] = scene_objects[j + 1];
+                            scene_count--;
+                            continue;
+                        }
+                        if (scene_objects[i].type == OBJ_ENEMY) game_over = true;
+                    }
+                    i++;
+                }
             }
             if (kDown & KEY_B) page = PAGE_EDITOR;
         } else if (page == PAGE_CREATOR) {

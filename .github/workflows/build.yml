@@ -23,20 +23,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Install CIA packaging tools
+      - name: Verify preinstalled devkitPro toolchain
         run: |
           set -eu
-          attempt=1
-          until dkp-pacman -Sy --noconfirm; do
-            if [ "$attempt" -ge 5 ]; then
-              echo "devkitPro package database could not be synchronized after 5 attempts."
-              exit 1
-            fi
-            echo "Package server unavailable; retrying in 15 seconds (attempt $attempt/5)..."
-            sleep 15
-            attempt=$((attempt + 1))
-          done
-          dkp-pacman -S --noconfirm 3ds-dev 3dstools
+          command -v arm-none-eabi-gcc
+          command -v makerom
+          command -v bannertool
+          command -v ctrtool
+          test -f "${DEVKITARM}/3ds_rules"
       - name: Build executable
         run: make
       - name: Verify executable output

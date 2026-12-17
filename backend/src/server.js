@@ -153,6 +153,22 @@ app.post("/api/v1/creator/submissions/:id/publish",{preHandler:auth},async req=>
   } catch(e) { await c.query("ROLLBACK"); throw e; } finally { c.release(); }
 });
 
+app.post("/api/v1/creator/games/:id/versions",{preHandler:auth},async req=>{
+  const b=req.body||{};
+  if(typeof b.submission_id!=="string" || typeof b.version_label!=="string" || !/^[0-9]+\.[0-9]+\.[0-9]+$/.test(b.version_label))error(400,"INVALID_VERSION","Submission ID and semantic version (x.y.z) are required.");
+  const c=await pool.connect();
+  try{
+    await c.query("BEGIN");
+    const game=await c.query("SELECT id FROM published_games WHERE id=$1 AND creator_id=$2 FOR UPDATE",[req.params.id,req.account.id]);
+    if(!game.rowCount)error(404,"GAME_NOT_FOUND","Your published game was not found.");
+    const sub=await c.query("SELECT id,state FROM submissions WHERE id=$1 AND creator_id=$2 FOR UPDATE",[b.submission_id,req.account.id]);
+    if(!sub.rowCount || sub.rows[0].state!=="approved")error(409,"VERSION_NOT_APPROVED","Only your approved submissions can become game updates.");
+    await c.query("INSERT INTO game_versions(game_id,submission_id,version_label,release_notes) VALUES($1,$2,$3,$4)",[req.params.id,b.submission_id,b.version_label,String(b.release_notes||"").slice(0,2000)]);
+    await c.query("UPDATE published_games SET submission_id=$1 WHERE id=$2",[b.submission_id,req.params.id]);
+    await c.query("UPDATE submissions SET state='published' WHERE id=$1",[b.submission_id]);
+    await c.query("COMMIT");return {game_id:req.params.id,version:b.version_label,state:"published"};
+  }catch(e){await c.query("ROLLBACK");if(e.code==="23505")error(409,"VERSION_EXISTS","This version label or submission has already been used.");throw e;}finally{c.release();}
+});
 app.get("/api/v1/catalog/games",async req=>{
   const q=String(req.query?.q||"").slice(0,80), limit=Math.max(1,Math.min(50,Number(req.query?.limit)||20));
   const r=await pool.query("SELECT g.id,g.slug,g.title,g.price_nx,g.published_at,u.username AS creator,d.description,d.genre,gv.version_label FROM published_games g JOIN users u ON u.id=g.creator_id JOIN submissions s ON s.id=g.submission_id JOIN creator_drafts d ON d.id=s.draft_id LEFT JOIN game_versions gv ON gv.submission_id=s.id WHERE g.visibility='public' AND ($1='' OR g.title ILIKE '%'||$1||'%' OR d.genre ILIKE '%'||$1||'%') ORDER BY g.published_at DESC LIMIT $2",[q,limit]); return {items:r.rows};

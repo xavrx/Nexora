@@ -17,8 +17,9 @@ ICON := icon.png
 # The 3DS ABI requires hard-float and the soft thread pointer model.
 ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
 
-CFLAGS := -g -Wall -O2 -mword-relocations -ffunction-sections $(ARCH)
+CFLAGS := -g -Wall -O2 -mword-relocations -ffunction-sections $(ARCH) -I$(DEVKITPRO)/libctru/include
 CFLAGS += -D__3DS__
+export CFLAGS
 CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++11
 ASFLAGS := -g $(ARCH)
 LDFLAGS = -specs=3dsx.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)

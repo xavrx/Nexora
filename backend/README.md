@@ -7,12 +7,15 @@ The backend is a Node.js API for the Nintendo Nexora beta. It is designed to run
 - src/server.js: Fastify API with registration, Argon2id password hashing, opaque random bearer sessions stored as SHA-256 hashes, logout, and authenticated profile reads.
 - Creator drafts, short-lived upload intents, server-side package size and SHA-256 verification, immutable submissions and version numbering.
 - Moderator queue and recorded decisions, creator appeals, approval-gated publication and a public catalog.
-- Time-limited authenticated package download URLs.
+- Time-limited authenticated package download URLs with ownership checks for paid content.
+- Creator-controlled game prices, approved marketplace assets and idempotent NX purchases.
+- Administrator-only NX gifts and treasury grants; event creation, judging and proportional reward settlement.
+- Multiplayer room creation, join codes, presence and a bounded WebSocket relay for game input/chat.
 - Server-authoritative NX wallet reads and atomic ledger-backed gifts.
 - Event listing and eligible submission entries.
 - Player friend requests and acceptance.
 - schema/001_initial.sql and schema/002_beta_services.sql: PostgreSQL tables and constraints.
-- docker-compose.yml: local PostgreSQL and MinIO services for development.
+- docker-compose.yml and Dockerfile: local API, PostgreSQL and MinIO services for development.
 
 ## Local setup
 
@@ -41,4 +44,4 @@ The creator requests an upload intent, uploads bytes directly to the short-lived
 
 ## Current status
 
-The API implementation and schema are committed as beta foundations. They have not yet been deployed to a live host or connected to the 3DS client. CI currently checks JavaScript syntax and runs PostgreSQL schema/ledger smoke tests; a passing run is required before claiming the backend foundation is validated.
+The API implementation and schema are committed as beta foundations. They have not yet been deployed to a live host or connected to the 3DS client. CI checks JavaScript syntax and runs PostgreSQL schema/ledger smoke tests; a passing run is required before claiming the backend foundation is validated. The WebSocket service currently relays room events within one API process; multi-instance production needs shared pub/sub and authoritative game rules.

@@ -40,6 +40,11 @@ Never put passwords, API secrets, signing keys or private authorization tokens i
 
 GitHub Actions is configured to build and package the 3DS client as a CIA. A CIA should only be considered available after the workflow succeeds and its artifact is verified. No release should be announced from a failed or unverified build.
 
+
+## Backend contract
+
+A versioned draft API contract now documents identity, creator uploads, immutable review versions, moderation appeals, catalog publication, the server-authoritative NX ledger, recurring events, authorization boundaries and minimum launch tests. It is a specification only; these services are not deployed yet. See [Platform API Contract](docs/PLATFORM_API_CONTRACT.md).
+
 ## Supported target
 
 - New Nintendo 3DS

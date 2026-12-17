@@ -57,8 +57,10 @@ CREATE TABLE IF NOT EXISTS submissions (
                          'appealed', 'published', 'suspended')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE (draft_id, version),
-    UNIQUE (package_sha256)
+    UNIQUE (draft_id, version)
 );
+CREATE INDEX IF NOT EXISTS submissions_package_digest_idx
+    ON submissions(package_sha256);
 CREATE INDEX IF NOT EXISTS submissions_creator_created_idx
     ON submissions(creator_id, created_at DESC);
 
@@ -132,6 +134,33 @@ DROP TRIGGER IF EXISTS nx_ledger_apply_balance ON nx_ledger_entries;
 CREATE TRIGGER nx_ledger_apply_balance
 AFTER INSERT ON nx_ledger_entries
 FOR EACH ROW EXECUTE FUNCTION apply_nx_ledger_entry();
+
+
+-- Each completed transaction must balance to zero across all participating
+-- wallets. Deferred validation permits inserting both sides in one DB txn.
+CREATE OR REPLACE FUNCTION ensure_nx_transaction_balanced()
+RETURNS TRIGGER LANGUAGE plpgsql AS $
+DECLARE
+    transaction_total BIGINT;
+BEGIN
+    SELECT COALESCE(SUM(delta_nx), 0)
+      INTO transaction_total
+      FROM nx_ledger_entries
+     WHERE transaction_id = NEW.transaction_id;
+
+    IF transaction_total <> 0 THEN
+        RAISE EXCEPTION 'NX transaction % is not balanced (sum=%)',
+            NEW.transaction_id, transaction_total;
+    END IF;
+    RETURN NULL;
+END;
+$;
+
+DROP TRIGGER IF EXISTS nx_transaction_balanced ON nx_ledger_entries;
+CREATE CONSTRAINT TRIGGER nx_transaction_balanced
+AFTER INSERT ON nx_ledger_entries
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW EXECUTE FUNCTION ensure_nx_transaction_balanced();
 
 -- Ledger history is immutable. Corrections must be compensating entries.
 CREATE OR REPLACE FUNCTION prevent_nx_ledger_mutation()

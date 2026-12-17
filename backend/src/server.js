@@ -361,6 +361,12 @@ app.post("/api/v1/admin/events/:id/finalize",{preHandler:role("administrator")},
   }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
 });
 app.get("/api/v1/events",async()=>{const r=await pool.query("SELECT id,title,rules,timezone,starts_at,ends_at,reward_pool_nx FROM community_events ORDER BY starts_at LIMIT 50");return {items:r.rows};});
+app.get("/api/v1/events/:id/results",async req=>{
+  const e=await pool.query("SELECT id,title,reward_pool_nx,finalized_at FROM community_events WHERE id=$1",[req.params.id]);
+  if(!e.rowCount)error(404,"EVENT_NOT_FOUND","Event not found.");
+  const scores=await pool.query("SELECT en.id,en.creator_id,u.username,COALESCE(SUM(j.score),0)::numeric AS score,en.reward_transaction_id FROM event_entries en JOIN users u ON u.id=en.creator_id LEFT JOIN event_judging j ON j.entry_id=en.id WHERE en.event_id=$1 GROUP BY en.id,en.creator_id,u.username,en.reward_transaction_id ORDER BY score DESC,en.id",[req.params.id]);
+  return {event:e.rows[0],finalized:!!e.rows[0].finalized_at,results:scores.rows};
+});
 app.post("/api/v1/events/:id/entries",{preHandler:auth},async req=>{
   const sid=req.body?.submission_id; if(typeof sid!=="string") error(400,"SUBMISSION_REQUIRED","Submission ID is required.");
   const e=await pool.query("SELECT id FROM community_events WHERE id=$1 AND starts_at<=now() AND ends_at>now()",[req.params.id]); if(!e.rowCount) error(409,"EVENT_NOT_OPEN","Event is not accepting entries.");

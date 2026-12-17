@@ -1,6 +1,7 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
+import websocket from "@fastify/websocket";
 import argon2 from "argon2";
 import pg from "pg";
 import { randomBytes, createHash } from "node:crypto";
@@ -25,6 +26,8 @@ const app = Fastify({ logger: true, bodyLimit: 1024 * 1024 });
 app.decorateRequest("account", null);
 await app.register(cors, { origin: (process.env.CORS_ORIGINS || "").split(",").filter(Boolean), credentials: true });
 await app.register(rateLimit, { max: 120, timeWindow: "1 minute" });
+await app.register(websocket, { options: { maxPayload: 16384 } });
+const roomSockets = new Map();
 const digest = value => createHash("sha256").update(value).digest();
 const tokenOf = req => (req.headers.authorization || "").startsWith("Bearer ") ? req.headers.authorization.slice(7).trim() : "";
 const error = (status, code, message) => { const e = new Error(message); e.statusCode = status; e.code = code; throw e; };
@@ -363,6 +366,87 @@ app.post("/api/v1/events/:id/entries",{preHandler:auth},async req=>{
   const e=await pool.query("SELECT id FROM community_events WHERE id=$1 AND starts_at<=now() AND ends_at>now()",[req.params.id]); if(!e.rowCount) error(409,"EVENT_NOT_OPEN","Event is not accepting entries.");
   const s=await pool.query("SELECT id FROM submissions WHERE id=$1 AND creator_id=$2 AND state IN ('approved','published')",[sid,req.account.id]); if(!s.rowCount) error(403,"SUBMISSION_NOT_ELIGIBLE","Only your approved submissions can enter.");
   try {const r=await pool.query("INSERT INTO event_entries(event_id,creator_id,submission_id) VALUES($1,$2,$3) RETURNING *",[req.params.id,req.account.id,sid]);return {entry:r.rows[0]};} catch(e){if(e.code==="23505") error(409,"ALREADY_ENTERED","Already entered.");throw e;}
+});
+app.post("/api/v1/catalog/games/:id/rooms",{preHandler:auth},async req=>{
+  const max=Number(req.body?.max_players||4);
+  if(!Number.isInteger(max)||max<2||max>8)error(400,"INVALID_ROOM_SIZE","Room size must be 2–8 players.");
+  const g=await pool.query("SELECT id,creator_id,price_nx FROM published_games WHERE id=$1 AND visibility='public'",[req.params.id]);
+  if(!g.rowCount)error(404,"GAME_NOT_FOUND","Game not found.");
+  if(Number(g.rows[0].price_nx)>0&&g.rows[0].creator_id!==req.account.id){
+    const owned=await pool.query("SELECT id FROM game_purchases WHERE buyer_id=$1 AND game_id=$2",[req.account.id,req.params.id]);
+    if(!owned.rowCount)error(403,"PURCHASE_REQUIRED","Purchase this game before hosting a room.");
+  }
+  const code=randomBytes(4).toString("hex").toUpperCase();
+  const c=await pool.connect();
+  try{await c.query("BEGIN");
+    const r=await c.query("INSERT INTO game_rooms(game_id,host_id,join_code,max_players) VALUES($1,$2,$3,$4) RETURNING *",[req.params.id,req.account.id,code,max]);
+    await c.query("INSERT INTO game_room_players(room_id,user_id) VALUES($1,$2)",[r.rows[0].id,req.account.id]);
+    await c.query("COMMIT");return {room:r.rows[0],join_code:code};
+  }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
+});
+app.post("/api/v1/game-rooms/join",{preHandler:auth},async req=>{
+  const code=String(req.body?.join_code||"").toUpperCase();
+  if(!/^[A-F0-9]{8}$/.test(code))error(400,"INVALID_JOIN_CODE","Enter a valid room code.");
+  const c=await pool.connect();
+  try{await c.query("BEGIN");
+    const r=await c.query("SELECT r.*,g.price_nx,g.creator_id FROM game_rooms r JOIN published_games g ON g.id=r.game_id WHERE r.join_code=$1 AND r.status IN ('waiting','running') FOR UPDATE",[code]);
+    if(!r.rowCount)error(404,"ROOM_NOT_FOUND","Room not found.");
+    const room=r.rows[0];
+    if(Number(room.price_nx)>0&&room.creator_id!==req.account.id){
+      const owned=await c.query("SELECT id FROM game_purchases WHERE buyer_id=$1 AND game_id=$2",[req.account.id,room.game_id]);
+      if(!owned.rowCount)error(403,"PURCHASE_REQUIRED","Purchase this game before joining.");
+    }
+    const count=await c.query("SELECT COUNT(*)::int AS n FROM game_room_players WHERE room_id=$1",[room.id]);
+    const existing=await c.query("SELECT user_id FROM game_room_players WHERE room_id=$1 AND user_id=$2",[room.id,req.account.id]);
+    if(!existing.rowCount&&count.rows[0].n>=room.max_players)error(409,"ROOM_FULL","This room is full.");
+    await c.query("INSERT INTO game_room_players(room_id,user_id) VALUES($1,$2) ON CONFLICT(room_id,user_id) DO NOTHING",[room.id,req.account.id]);
+    await c.query("COMMIT");return {room_id:room.id,game_id:room.game_id,status:room.status};
+  }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
+});
+app.get("/api/v1/game-rooms/:id",{preHandler:auth},async req=>{
+  const member=await pool.query("SELECT 1 FROM game_room_players WHERE room_id=$1 AND user_id=$2",[req.params.id,req.account.id]);
+  if(!member.rowCount)error(403,"ROOM_MEMBERSHIP_REQUIRED","Join this room first.");
+  const r=await pool.query("SELECT r.id,r.game_id,r.host_id,r.join_code,r.max_players,r.status,r.created_at,u.username AS host FROM game_rooms r JOIN users u ON u.id=r.host_id WHERE r.id=$1",[req.params.id]);
+  if(!r.rowCount)error(404,"ROOM_NOT_FOUND","Room not found.");
+  const players=await pool.query("SELECT u.id,u.username,p.is_connected FROM game_room_players p JOIN users u ON u.id=p.user_id WHERE p.room_id=$1 ORDER BY p.joined_at",[req.params.id]);
+  return {room:r.rows[0],players:players.rows};
+});
+app.post("/api/v1/game-rooms/:id/start",{preHandler:auth},async req=>{
+  const r=await pool.query("UPDATE game_rooms SET status='running' WHERE id=$1 AND host_id=$2 AND status='waiting' RETURNING id,status",[req.params.id,req.account.id]);
+  if(!r.rowCount)error(409,"ROOM_CANNOT_START","Only the host can start a waiting room.");return {room:r.rows[0]};
+});
+app.post("/api/v1/game-rooms/:id/close",{preHandler:auth},async req=>{
+  const r=await pool.query("UPDATE game_rooms SET status='closed',closed_at=now() WHERE id=$1 AND host_id=$2 AND status<>'closed' RETURNING id,status",[req.params.id,req.account.id]);
+  if(!r.rowCount)error(404,"ROOM_NOT_FOUND","Room not found or you are not its host.");return {room:r.rows[0]};
+});
+app.get("/api/v1/game-rooms/:id/ws",{websocket:true,preHandler:auth},async(socket,req)=>{
+  const roomId=req.params.id,userId=req.account.id;
+  const membership=await pool.query("SELECT r.status FROM game_room_players p JOIN game_rooms r ON r.id=p.room_id WHERE p.room_id=$1 AND p.user_id=$2",[roomId,userId]);
+  if(!membership.rowCount||membership.rows[0].status==="closed"){socket.close(1008,"Join an active room first.");return;}
+  if(!roomSockets.has(roomId))roomSockets.set(roomId,new Set());
+  const peers=roomSockets.get(roomId);peers.add(socket);
+  await pool.query("UPDATE game_room_players SET is_connected=true,last_seen_at=now() WHERE room_id=$1 AND user_id=$2",[roomId,userId]);
+  const hello=JSON.stringify({type:"joined",room_id:roomId,user_id:userId});
+  socket.send(hello);
+  let windowStart=Date.now(),messageCount=0;
+  socket.on("message",async raw=>{
+    try{
+      const now=Date.now();if(now-windowStart>1000){windowStart=now;messageCount=0;}messageCount++;
+      if(messageCount>20||raw.length>4096){socket.close(1008,"Message rate or size limit exceeded.");return;}
+      const message=JSON.parse(raw.toString());
+      if(!message||!["input","chat"].includes(message.type))return;
+      if(message.type==="chat"&&(typeof message.text!=="string"||message.text.length>200))return;
+      const payload=message.type==="chat"?{text:message.text}:{data:message.data??{}};
+      const event=await pool.query("INSERT INTO game_room_events(room_id,user_id,event_type,payload) VALUES($1,$2,$3,$4::jsonb) RETURNING id,created_at",[roomId,userId,message.type,JSON.stringify(payload)]);
+      const packet=JSON.stringify({type:message.type,room_id:roomId,user_id:userId,event_id:event.rows[0].id,created_at:event.rows[0].created_at,...payload});
+      for(const peer of peers){if(peer.readyState===1)peer.send(packet);}
+      await pool.query("UPDATE game_room_players SET last_seen_at=now() WHERE room_id=$1 AND user_id=$2",[roomId,userId]);
+    }catch(e){req.log.warn({err:e},"Rejected malformed game room message");}
+  });
+  socket.on("close",async()=>{
+    peers.delete(socket);if(peers.size===0)roomSockets.delete(roomId);
+    await pool.query("UPDATE game_room_players SET is_connected=false,last_seen_at=now() WHERE room_id=$1 AND user_id=$2",[roomId,userId]).catch(()=>{});
+  });
 });
 app.get("/api/v1/friends",{preHandler:auth},async req=>{
   const r=await pool.query("SELECT u.id,u.username FROM friendships f JOIN users u ON u.id=CASE WHEN f.user_a=$1 THEN f.user_b ELSE f.user_a END WHERE (f.user_a=$1 OR f.user_b=$1) AND f.status='accepted' ORDER BY u.username",[req.account.id]);return {items:r.rows};

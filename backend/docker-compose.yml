@@ -24,18 +24,13 @@ services:
       MINIO_ROOT_PASSWORD: miniosecret
     ports: ["9000:9000", "9001:9001"]
     volumes: [nexora_objects:/data]
-    healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
   minio-init:
     image: minio/mc:latest
     depends_on:
       minio:
-        condition: service_healthy
+        condition: service_started
     entrypoint: ["/bin/sh", "-c"]
-    command: "mc alias set local http://minio:9000 minio miniosecret && mc mb --ignore-existing local/nexora-packages"
+    command: "until mc alias set local http://minio:9000 minio miniosecret; do sleep 2; done; mc mb --ignore-existing local/nexora-packages"
   api:
     build: .
     restart: unless-stopped

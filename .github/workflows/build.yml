@@ -26,6 +26,7 @@ jobs:
       - name: Verify preinstalled devkitPro toolchain
         run: |
           set -eu
+          export PATH="${DEVKITARM}/bin:${DEVKITPRO}/tools/bin:${PATH}"
           command -v arm-none-eabi-gcc
           command -v makerom
           command -v bannertool

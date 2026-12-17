@@ -12,6 +12,8 @@ The backend is a Node.js API for the Nintendo Nexora beta. It is designed to run
 - Creator-controlled game prices, approved marketplace assets and idempotent NX purchases.
 - Administrator-only NX gifts and treasury grants; event creation, judging and proportional reward settlement.
 - Multiplayer room creation, join codes, presence and a bounded WebSocket relay for game input/chat.
+- Per-player cloud saves with 32 KB limits and revision conflict protection.
+- Public game version history and creator version publishing.
 - Server-authoritative NX wallet reads and atomic ledger-backed gifts.
 - Event listing and eligible submission entries.
 - Player friend requests and acceptance.

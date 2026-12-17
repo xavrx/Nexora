@@ -27,9 +27,9 @@ A game is not rejected merely because it belongs to a familiar genre such as car
 - Secure user accounts, authentication and cloud saves.
 - Upload service, package scanning, moderation bot and human appeals.
 - Public catalog, game versioning, creator dashboards and reporting.
-- Server-authoritative NX ledger, purchases, refunds, gifts and recurring events.
+- Server-authoritative NX ledger, game/asset purchases, administrator-only gifts and grants, contest creation/judging/rewards, and multiplayer room relay.
 
-These services are under active beta implementation. The 3DS client still needs account screens, online service integration and the full editable 2D/3D Creator Studio. Advanced AI scene editing, payment-provider integration, automated package scanning and production deployment remain unfinished.
+These services are under active beta implementation. The 3DS client still needs account screens, online service integration, a full production-ready 2D/3D Creator Studio and game-session integration. Advanced AI scene editing, payment-provider integration, automated package scanning and production deployment remain unfinished.
 
 ## Security and economy
 

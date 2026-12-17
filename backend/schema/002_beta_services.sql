@@ -110,4 +110,34 @@ INSERT INTO nx_wallets(user_id,balance_nx)
 VALUES ('00000000-0000-4000-8000-000000000099',9000000000000000000)
 ON CONFLICT (user_id) DO NOTHING;
 
+
+CREATE TABLE IF NOT EXISTS game_rooms (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    game_id UUID NOT NULL REFERENCES published_games(id),
+    host_id UUID NOT NULL REFERENCES users(id),
+    join_code TEXT NOT NULL UNIQUE,
+    max_players SMALLINT NOT NULL DEFAULT 4 CHECK (max_players BETWEEN 2 AND 8),
+    status TEXT NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting','running','closed')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    closed_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS game_rooms_game_status_idx ON game_rooms(game_id,status,created_at DESC);
+CREATE TABLE IF NOT EXISTS game_room_players (
+    room_id UUID NOT NULL REFERENCES game_rooms(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    is_connected BOOLEAN NOT NULL DEFAULT false,
+    joined_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    last_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (room_id,user_id)
+);
+CREATE TABLE IF NOT EXISTS game_room_events (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    room_id UUID NOT NULL REFERENCES game_rooms(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(id),
+    event_type TEXT NOT NULL CHECK (event_type IN ('input','chat','system')),
+    payload JSONB NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS game_room_events_history_idx ON game_room_events(room_id,id DESC);
+
 COMMIT;

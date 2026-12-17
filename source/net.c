@@ -17,7 +17,7 @@ static bool load_api_base(void) {
     size_t n = strlen(api_base);
     while (n && (api_base[n - 1] == '\n' || api_base[n - 1] == '\r' || isspace((unsigned char)api_base[n - 1]))) api_base[--n] = 0;
     while (n && isspace((unsigned char)api_base[0])) { memmove(api_base, api_base + 1, n--); api_base[n] = 0; }
-    if (!n || (strncmp(api_base, "https://", 8) != 0 && strncmp(api_base, "http://", 7) != 0)) return false;
+    if (!n || strncmp(api_base, "https://", 8) != 0) return false;
     while (n && api_base[n - 1] == '/') api_base[--n] = 0;
     return true;
 }

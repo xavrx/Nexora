@@ -19,6 +19,8 @@ typedef struct { int x, y; ObjectType type; } SceneObject;
 #define NEXORA_PACKAGE_MAGIC 0x3158454Eu
 #define NEXORA_PACKAGE_VERSION 1u
 typedef struct { uint32_t magic; uint16_t version; uint16_t object_count; } NexPackageHeader;
+_Static_assert(sizeof(NexPackageHeader) == 8, "NEX header must be 8 bytes");
+_Static_assert(sizeof(SceneObject) == 12, "NEX scene object must be 12 bytes");
 static SceneObject scene_objects[MAX_SCENE_OBJECTS];
 static unsigned int scene_count = 0;
 static unsigned int selected_object = 0;

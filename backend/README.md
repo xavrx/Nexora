@@ -5,6 +5,7 @@ This folder contains the first PostgreSQL schema draft for Nexora's online platf
 ## Contents
 
 - `schema/001_initial.sql`: users, hashed-session storage, creator drafts, immutable submission versions, moderation decisions, published catalog entries, NX wallets and append-only ledger, and community events.
+- `tests/ledger_smoke.sql`: PostgreSQL smoke test for a balanced transfer and the resulting wallet balances.
 
 ## Intended deployment
 
@@ -21,6 +22,10 @@ NX changes must be performed inside one database transaction:
 5. Commit only after all authorization, balance, purchase and policy checks pass.
 
 Ledger rows cannot be updated or deleted. Corrections use compensating entries. The application must still enforce actor permissions, purchase ownership, gift limits, idempotency semantics and rate limits. Database triggers are not a substitute for API authorization.
+
+## Automated validation
+
+The `Validate Nexora backend schema` GitHub Actions workflow starts a disposable PostgreSQL 16 service, applies the schema, verifies a balanced NX transfer, and confirms that an unbalanced transaction is rejected and rolled back. This checks the database foundation only; it does not deploy a production backend.
 
 ## Security notes
 

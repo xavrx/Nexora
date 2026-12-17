@@ -182,6 +182,12 @@ app.get("/api/v1/catalog/games",async req=>{
   const q=String(req.query?.q||"").slice(0,80), limit=Math.max(1,Math.min(50,Number(req.query?.limit)||20));
   const r=await pool.query("SELECT g.id,g.slug,g.title,g.price_nx,g.published_at,u.username AS creator,d.description,d.genre,gv.version_label FROM published_games g JOIN users u ON u.id=g.creator_id JOIN submissions s ON s.id=g.submission_id JOIN creator_drafts d ON d.id=s.draft_id LEFT JOIN game_versions gv ON gv.submission_id=s.id WHERE g.visibility='public' AND ($1='' OR g.title ILIKE '%'||$1||'%' OR d.genre ILIKE '%'||$1||'%') ORDER BY g.published_at DESC LIMIT $2",[q,limit]); return {items:r.rows};
 });
+app.get("/api/v1/catalog/games/:id/versions",async req=>{
+  const g=await pool.query("SELECT id FROM published_games WHERE (id::text=$1 OR slug=$1) AND visibility='public'",[req.params.id]);
+  if(!g.rowCount)error(404,"GAME_NOT_FOUND","Game not found.");
+  const r=await pool.query("SELECT version_label,release_notes,created_at FROM game_versions WHERE game_id=$1 ORDER BY created_at DESC",[g.rows[0].id]);
+  return {items:r.rows};
+});
 app.get("/api/v1/catalog/games/:id/download",{preHandler:auth},async req=>{
   const r=await pool.query("SELECT g.id,g.creator_id,g.price_nx,s.package_object_key FROM published_games g JOIN submissions s ON s.id=g.submission_id WHERE (g.id::text=$1 OR g.slug=$1) AND g.visibility='public'",[req.params.id]);
   if(!r.rowCount) error(404,"GAME_NOT_FOUND","Game not found.");

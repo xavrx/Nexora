@@ -82,6 +82,21 @@ app.get("/api/v1/me",{preHandler:auth},async req=>{
   const r=await pool.query("SELECT u.id,u.username,u.email,u.role,u.created_at,w.balance_nx FROM users u JOIN nx_wallets w ON w.user_id=u.id WHERE u.id=$1",[req.account.id]); return {user:r.rows[0]};
 });
 
+app.get("/api/v1/profiles/:username",async req=>{
+  const r=await pool.query(
+    "SELECT u.id,u.username,u.created_at,(SELECT COUNT(*)::int FROM published_games g WHERE g.creator_id=u.id AND g.visibility='public') AS published_games FROM users u WHERE lower(u.username)=lower($1) AND u.status='active'",
+    [req.params.username]
+  );
+  if(!r.rowCount)error(404,"PROFILE_NOT_FOUND","Player profile not found.");
+  return {profile:r.rows[0]};
+});
+app.get("/api/v1/creator/dashboard",{preHandler:auth},async req=>{
+  const r=await pool.query(
+    "SELECT (SELECT COUNT(*)::int FROM creator_drafts WHERE creator_id=$1) AS drafts,(SELECT COUNT(*)::int FROM submissions WHERE creator_id=$1) AS submissions,(SELECT COUNT(*)::int FROM submissions WHERE creator_id=$1 AND state IN ('uploaded','automated_checks','content_review','needs_human_review','appealed')) AS pending_review,(SELECT COUNT(*)::int FROM published_games WHERE creator_id=$1 AND visibility='public') AS published_games,(SELECT COUNT(*)::int FROM marketplace_assets WHERE creator_id=$1) AS marketplace_assets,(SELECT balance_nx FROM nx_wallets WHERE user_id=$1) AS balance_nx",
+    [req.account.id]
+  );
+  return {dashboard:r.rows[0]};
+});
 app.post("/api/v1/creator/drafts",{preHandler:auth},async req=>{
   const b=req.body||{};
   if(typeof b.title!=="string" || b.title.trim().length<1 || b.title.length>80) error(400,"INVALID_TITLE","Title must be 1–80 characters.");

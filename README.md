@@ -1,56 +1,155 @@
+<div align="center">
+
 # Nexora
 
-Nexora is a creator-first game platform prototype for the New Nintendo 3DS family, developed by Xavrx.
+### Create. Play. Share. Build your own games on Nintendo 3DS.
 
-## Current 3DS beta foundation
+**A creator-first, user-generated game platform for New Nintendo 3DS, New Nintendo 3DS XL and New Nintendo 2DS XL.**
 
-The current branch contains an early native Nintendo client prototype and a Node.js/PostgreSQL backend implementation with:
-- Home navigation for Discover, Avatar, Friends and Settings.
-- A small playable 2D runtime for NEX v1 packages, with Circle Pad movement, jump, platform collision, coins and enemies.
-- A Creator Studio entry opened with R from Home, including an editable 2D scene editor with object move/add/delete/type-change, depth-aware NEX v2 placement, SD save/load and Circle Pad playtest.
-- Nintendo online screen with API health check, account registration/login/logout and catalog retrieval.
-- A genre selector for car soccer, football, racing, platformer, adventure, puzzle, simulation and strategy.
-- A local submission-review preview that demonstrates genre-neutral handling.
-- The NEX v1/v2 package specification and server-side structural validation ([format documentation](docs/NEX_PACKAGE_FORMAT.md)).
-- A local-only NX test wallet and developer test panel.
+[Project repository](https://github.com/xavrx/Nexora) · [Beta development](https://github.com/xavrx/Nexora/tree/beta-foundation) · [Report an issue](https://github.com/xavrx/Nexora/issues)
 
-The editor is an early local 2D/depth-aware isometric prototype, not the finished 2D/3D Creator Studio. The 3DS client is partially connected to the API for account access and catalog requests. The API server now implements drafts, uploads, submissions, moderation, publication, downloads, NX economy, contests, friendships and multiplayer rooms, but it is not deployed to a live host.
+</div>
 
-## Product rule: creators make the games
+---
 
-Nexora is a user-generated game platform. Players create and submit their own games; Nexora supplies the tools, catalog, publishing pipeline and safety review. The platform team is not expected to build every game in the catalog.
+## What is Nexora?
 
-A game is not rejected merely because it belongs to a familiar genre such as car soccer, football or racing. The review system checks security, technical validity, community rules and rights concerns. See [Creator Publishing and Moderation](docs/CREATOR_PUBLISHING_AND_MODERATION.md).
+**Nexora is an independent game creation and discovery platform being developed for the Nintendo 3DS family.** Its goal is to let players become creators: build their own games, test them on their console, submit them to the platform and share them with other players.
 
-## Planned services — not yet implemented
+Instead of being a single game, Nexora is designed as a home for many community-created experiences: platformers, racing games, football, car soccer, adventures, puzzles, simulations and more.
 
-- Full 2D/3D Creator Studio with editable scene objects.
-- Server-backed AI scene editing and asset generation.
-- Cloud saves, account recovery and complete account/profile integration (registration and sign-in are implemented).
-- 3DS upload/publishing integration, automated package scanning, moderation bot and expanded human-review operations (server upload and appeal routes exist).
-- Full 3DS catalog/download integration, creator dashboards and reporting (catalog retrieval is connected; server routes for versioning and reports exist).
-- Server-authoritative NX ledger, game/asset purchases, administrator-only gifts and grants, contest creation/judging/rewards, multiplayer room relay and revision-safe cloud saves.
+Nexora provides the creation tools, game format, online services, publishing workflow and community features. **The games in the catalog are meant to come from their creators.**
 
-The Nintendo client now has initial account and catalog API integration. Remaining work includes a full production-ready 2D/3D Creator Studio, game-session integration, cloud saves, automated scanning, AI-assisted editable scene creation and production deployment. Advanced AI scene editing, payment-provider integration, automated package scanning and production deployment remain unfinished.
+> Nexora is an independent homebrew project. It is not an official Nintendo product and is not affiliated with or endorsed by Nintendo.
 
-## Security and economy
+## Highlights
 
-Never put passwords, API secrets, signing keys or private authorization tokens in this public repository. The local developer panel is not an authentication mechanism and must never authorize online wallet changes. Online NX balances, purchases and gifts must be validated by a trusted server.
+### 🎮 Play and discover
+- A home interface designed for the Nintendo 3DS family.
+- A game discovery and catalog experience.
+- A native 2D runtime prototype with movement, jumping, platforms, coins and enemies.
+- A custom .nex game package format, with version 2 adding depth-aware scene placement.
 
-## Build and releases
+### 🛠️ Create games
+- A local Creator Studio prototype for editing game scenes.
+- Add, move, remove and change the type of scene objects.
+- Adjust object depth for an experimental isometric-style view.
+- Save projects to the console's SD card and load them again.
+- Launch a local playtest using Nintendo controls.
 
-GitHub Actions is configured to build and package the 3DS client as a CIA. A CIA should only be considered available after the workflow succeeds and its artifact is verified. No release should be announced from a failed or unverified build.
+### 🌐 Online platform foundations
+- Account registration, sign-in and sign-out support in the Nintendo client.
+- Initial connection to the online catalog and API health check.
+- Backend foundations for player profiles, creator dashboards, drafts, uploads and publishing.
+- Server-side game package validation and SHA-256 file integrity checks.
+- Moderation reports, review decisions and appeals.
+- Game version history and revision-controlled cloud-save endpoints.
 
+### 🪙 Creator economy and community foundations
+- NX virtual-currency ledger and purchase foundations.
+- Creator-defined game and asset pricing.
+- Server-side purchase and transaction safeguards.
+- Administrator-controlled gifts and grants.
+- Friend and multiplayer-room service foundations.
+- Community creation contests with scheduled entry and judging periods.
 
-## Backend contract
+## Built for Nintendo 3DS
 
-The API contract documents identity, uploads, immutable submissions, moderation, catalog, NX, events, authorization and launch tests. The backend code and schema now implement a beta foundation, but they are not deployed yet. See [Platform API Contract](docs/PLATFORM_API_CONTRACT.md), [Security Threat Model](docs/SECURITY_THREAT_MODEL.md) and the [Backend Schema Notes](backend/README.md).
+The first target is the Nintendo 3DS family:
 
-## Beta scope
+- New Nintendo 3DS
+- New Nintendo 3DS XL
+- New Nintendo 2DS XL
 
-Nexora beta is focused exclusively on the Nintendo 3DS family: New Nintendo 3DS, New Nintendo 3DS XL and New Nintendo 2DS XL. Android and Windows are explicitly out of scope until after the Nintendo beta.
+The project is being developed around the console's controls and homebrew environment. Android and Windows are not part of the current beta scope.
 
+## Current development status
 
-## Nintendo online client configuration
+Nexora is under active development. The repository contains a working foundation, prototypes and backend code, but **it is not yet a finished public game platform**.
 
-The 3DS Online screen reads the API base URL from sdmc:/3ds/Nexora/server.txt. Put only the deployed HTTPS base URL in that file, for example https://api.example.invalid (without a trailing slash). The current client supports API health checks, account registration/sign-in/sign-out and a catalog request. Sessions are kept in memory for the current app run and are revoked when the app exits. Do not use an HTTP URL over the public internet.
+| Component | Current status |
+|---|---|
+| Native Nintendo application | Early client prototype |
+| 2D game runtime | Playable local prototype |
+| Creator Studio | Early local scene editor |
+| NEX game format | Versions 1 and 2 documented and validated server-side |
+| Accounts | Initial Nintendo client/API integration |
+| Catalog | Initial catalog retrieval integration |
+| Backend services | Implemented foundations; not deployed |
+| Cloud saves, economy and multiplayer | Backend foundations; Nintendo client integration pending |
+| Full 2D/3D editor and AI creation | Planned development |
+| Public CIA release | Not announced until a build is verified |
+
+### What is still being built?
+
+The main beta work is to connect the Nintendo client to the complete platform and finish the creator experience:
+
+- A full 2D/3D Creator Studio with richer scene editing and game assets.
+- Complete creator upload, submission, publishing and game-download flows on the console.
+- Full account, profile, cloud-save, NX wallet and marketplace integration.
+- Connected friends, contests and multiplayer features.
+- Automated package scanning, expanded moderation tools and production security.
+- Deployment and operational testing of the online services.
+- Verified CIA builds and testing on real Nintendo hardware.
+
+Features described as backend foundations are not necessarily available from the Nintendo client yet. The API and database code are not currently deployed as a public service.
+
+## The NEX game format
+
+Nexora uses its own .nex package format for native game scenes. The documented formats are:
+
+- **NEX v1:** 2D scene objects.
+- **NEX v2:** adds a depth coordinate for depth-aware scene placement.
+
+The current runtime is an early 2D and isometric-style prototype, not a complete polygonal 3D engine.
+
+Read the [NEX package format documentation](docs/NEX_PACKAGE_FORMAT.md).
+
+## How game publishing is intended to work
+
+1. A creator builds and tests a game in Creator Studio.
+2. The creator prepares a game submission.
+3. Nexora's services validate the package and check it against platform requirements.
+4. The submission goes through moderation and, when approved, can be published.
+5. Players discover and download approved games through the catalog.
+
+Nexora aims to review games based on technical validity, security, community rules and rights concerns—not reject a project simply because it belongs to a familiar genre. Read the [Creator Publishing and Moderation guide](docs/CREATOR_PUBLISHING_AND_MODERATION.md).
+
+## Developer documentation
+
+- [Platform API Contract](docs/PLATFORM_API_CONTRACT.md)
+- [Security Threat Model](docs/SECURITY_THREAT_MODEL.md)
+- [Backend Setup and Schema Notes](backend/README.md)
+- [NEX Package Format](docs/NEX_PACKAGE_FORMAT.md)
+
+## Building and releases
+
+GitHub Actions contains workflows for the Nintendo CIA build and backend validation. A downloadable CIA will only be announced when the build workflow succeeds and the resulting artifact has been checked.
+
+Check the [Actions page](https://github.com/xavrx/Nexora/actions) for build and validation results, and the [Releases page](https://github.com/xavrx/Nexora/releases) for verified public releases.
+
+## Nintendo online configuration
+
+The current Nintendo client reads its API base URL from:
+
+**sdmc:/3ds/Nexora/server.txt**
+
+Put the deployed HTTPS API base URL in that file, without a trailing slash. The current client supports an API health check, account registration/sign-in/sign-out and an initial catalog request. Sessions currently remain in memory during the app run and are revoked when the app exits.
+
+Do not send account credentials or private tokens to an untrusted server. Do not use a public HTTP endpoint; use HTTPS.
+
+## Contributing and feedback
+
+Nexora is being developed in the open. Bug reports, technical feedback and ideas for creator tools are welcome through [GitHub Issues](https://github.com/xavrx/Nexora/issues).
+
+When reporting a problem, include the console model, the steps to reproduce it and any relevant error message. Do not post passwords, private keys or account tokens.
+
+---
+
+<div align="center">
+
+**Nexora — Your console. Your creativity. Your games.**
+
+Made by **Xavrx**.
+
+</div>

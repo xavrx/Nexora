@@ -23,10 +23,10 @@ CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++11
 ASFLAGS := -g $(ARCH)
 LDFLAGS = -specs=3dsx.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
 LIBS := -lctru -lm
-LIBDIRS := $(CTRULIB)
 
-# Include the official rules after declaring project settings.
+# Include the official rules before resolving libctru paths.
 include $(DEVKITPRO)/devkitARM/3ds_rules
+LIBDIRS := $(CTRULIB)
 
 ifneq ($(BUILD),$(notdir $(CURDIR)))
 export OUTPUT := $(CURDIR)/$(TARGET)

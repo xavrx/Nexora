@@ -2,10 +2,14 @@ name: Build Nexora CIA
 
 on:
   push:
-    branches: [main]
+    branches: [main, beta-foundation]
+    tags: ['v*']
   pull_request:
     branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-cia:
@@ -47,3 +51,10 @@ jobs:
           name: Nexora-CIA
           path: Nexora.cia
           if-no-files-found: error
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Nexora ${{ github.ref_name }}
+          generate_release_notes: true
+          files: Nexora.cia

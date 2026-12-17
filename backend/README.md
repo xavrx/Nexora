@@ -23,15 +23,14 @@ The backend is a Node.js API for the Nintendo Nexora beta. It is designed to run
 
 ## Local setup
 
-1. Install Node.js 22+ and Docker Compose.
+1. Install Docker Compose. Node.js 22+ is needed only if running the API outside Docker.
 2. Copy .env.example to .env and keep secrets private.
-3. Start services with docker compose up -d.
-4. Install dependencies with npm install.
-5. Apply both migrations to the nexora database in numeric order.
-6. Create the private object bucket named by S3_BUCKET in MinIO.
-7. Start the API with npm start.
+3. Run docker compose up -d from the backend directory.
+4. On a fresh database volume, PostgreSQL applies both migrations automatically; MinIO initializes the private package bucket; the API starts on port 8080.
+5. If the database volume already existed before a new migration was added, apply that migration manually with psql in numeric order.
+6. Open the MinIO console at http://localhost:9001 only for local development.
 
-The API listens on port 8080 by default. GET /health checks API and database connectivity.
+For a local Node.js process instead of the API container, stop the compose API service, run npm install, then npm start from the backend directory. GET /health checks API and database connectivity.
 
 ## Upload protocol
 

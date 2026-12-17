@@ -43,6 +43,17 @@ The creator requests an upload intent, uploads bytes directly to the short-lived
 - Moderator and administrator roles must be assigned through a controlled operator process, never through public registration.
 - The NX ledger is database-enforced, but production launch still needs abuse limits, purchase/refund workflows, admin audit tooling, backup/restore drills and independent security review.
 
+
+## Administrator bootstrap and recurring challenges
+
+Public registration always creates a player account. After creating the first operator account, promote it only through a private database session:
+
+    UPDATE users SET role='administrator' WHERE username='YOUR_OPERATOR_USERNAME';
+
+Do not expose the treasury account or promote an account from a Nintendo client. Administrator gifts and grants are audited in the NX ledger. The migration creates a locked, non-login treasury account for grants and contest rewards.
+
+The recurring challenge workflow prepares events for the 1st and 15th of each month, with a 15-day entry window and a 15-day judging period. Configure the repository Actions secret NEXORA_DATABASE_URL to enable it. The default challenge reward pool is 10,000 NX and can be changed with NEXORA_EVENT_REWARD_POOL_NX. The timezone defaults to America/Panama and can be changed with NEXORA_EVENT_TIMEZONE. The workflow safely skips when the database secret is absent.
+
 ## Current status
 
 The API implementation and schema are committed as beta foundations. They have not yet been deployed to a live host or connected to the 3DS client. CI checks JavaScript syntax and runs PostgreSQL schema/ledger smoke tests; a passing run is required before claiming the backend foundation is validated. The WebSocket service currently relays room events within one API process; multi-instance production needs shared pub/sub and authoritative game rules.

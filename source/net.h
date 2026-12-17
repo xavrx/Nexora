@@ -5,6 +5,7 @@
 bool nexora_net_init(void);
 void nexora_net_exit(void);
 bool nexora_net_health(char *response, size_t capacity, u32 *http_status);
+bool nexora_api_get(const char *path, const char *token, char *response, size_t capacity, u32 *http_status);
 bool nexora_api_post_json(const char *path, const char *json, const char *token,
                           char *response, size_t capacity, u32 *http_status);
 bool nexora_api_login(const char *login, const char *password,

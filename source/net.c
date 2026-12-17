@@ -1,4 +1,6 @@
 #include "net.h"
+#include <3ds/services/httpc.h>
+#include <3ds/services/sslc.h>
 #include <stdio.h>
 #include <string.h>
 #include <ctype.h>
@@ -20,7 +22,7 @@ static bool load_api_base(void) {
 }
 bool nexora_net_init(void) {
     if (net_ready) return true;
-    if (R_FAILED(httpcInit(0))) return false;
+    if (R_FAILED(httpcInit(0x4000))) return false;
     net_ready = true; return true;
 }
 void nexora_net_exit(void) { if (net_ready) httpcExit(); net_ready = false; }

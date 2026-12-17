@@ -85,4 +85,13 @@ CREATE TABLE IF NOT EXISTS friendships (
 );
 CREATE INDEX IF NOT EXISTS friendships_user_b_idx ON friendships(user_b,status);
 
+CREATE TABLE IF NOT EXISTS game_purchases (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    buyer_id UUID NOT NULL REFERENCES users(id),
+    game_id UUID NOT NULL REFERENCES published_games(id),
+    transaction_id UUID NOT NULL REFERENCES nx_transactions(id),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (buyer_id, game_id)
+);
+
 COMMIT;

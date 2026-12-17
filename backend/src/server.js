@@ -256,6 +256,7 @@ app.post("/api/v1/moderation/reports/:id/decision",{preHandler:role("moderator",
     if(decision==="remove_game")await c.query("UPDATE published_games SET visibility='suspended' WHERE id=$1",[report.rows[0].game_id]);
     const status=decision==="dismiss"?"dismissed":"resolved";
     await c.query("UPDATE game_reports SET status=$1 WHERE id=$2",[status,req.params.id]);
+    await c.query("INSERT INTO game_report_reviews(report_id,reviewer_id,decision,explanation) VALUES($1,$2,$3,$4)",[req.params.id,req.account.id,decision,String(req.body?.explanation||"").slice(0,2000)]);
     await c.query("COMMIT");return {report_id:req.params.id,status,game_suspended:decision==="remove_game"};
   }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
 });

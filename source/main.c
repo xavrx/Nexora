@@ -407,7 +407,9 @@ int main(void) {
                 for (int col = 0; col < 39; col++) {
                     char symbol = ' ';
                     for (unsigned int i = 0; i < scene_count; i++) {
-                        if (scene_objects[i].x == col && scene_objects[i].y == row) {
+                        int projected_x = clamp_int(scene_objects[i].x - scene_objects[i].z / 2, 1, 38);
+                        int projected_y = clamp_int(scene_objects[i].y - scene_objects[i].z / 3, 1, 12);
+                        if (projected_x == col && projected_y == row) {
                             symbol = object_symbol(scene_objects[i].type);
                             if (page == PAGE_EDITOR && i == selected_object) symbol = '*';
                         }
@@ -418,8 +420,8 @@ int main(void) {
             }
             printf("\x1b[21;1H+---------------------------------------+");
             if (page == PAGE_EDITOR) {
-                printf("\x1b[22;1HSelected: %s [R] Next [Y] Type", object_name(scene_objects[selected_object].type));
-                printf("\x1b[23;1HArrows move [A] Add [X] Delete [L] Save [START] Test [B] Back");
+                printf("\x1b[22;1HSelected: %s  Depth Z:%d", object_name(scene_objects[selected_object].type), scene_objects[selected_object].z);
+                printf("\x1b[23;1HArrows XY [ZL/ZR] Depth [R] Next [Y] Type [A] Add [X] Del [L] Save");
             } else {
                 printf("\x1b[22;1HScore: %u  %s", game_score, game_over ? "GAME OVER" : "Circle Pad move / A jump");
                 printf("\x1b[23;1H[B] Return to editor");

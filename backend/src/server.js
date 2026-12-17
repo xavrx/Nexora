@@ -127,7 +127,7 @@ app.post("/api/v1/creator/submissions/:id/appeals",{preHandler:auth},async req=>
   try { await c.query("BEGIN"); const s=await c.query("SELECT id,state FROM submissions WHERE id=$1 AND creator_id=$2 FOR UPDATE",[req.params.id,req.account.id]);
     if(!s.rowCount || s.rows[0].state!=="rejected") error(409,"APPEAL_NOT_ALLOWED","Only rejected submissions can be appealed.");
     await c.query("UPDATE submissions SET state='appealed' WHERE id=$1",[req.params.id]);
-    await c.query("INSERT INTO moderation_reviews(submission_id,decision,rule_ids,evidence,scanner_version,explanation) VALUES($1,'needs_human_review','[]','[{"type":"creator_appeal"}]','appeal-v1',$2)",[req.params.id,note.trim()]);
+    await c.query("INSERT INTO moderation_reviews(submission_id,decision,rule_ids,evidence,scanner_version,explanation) VALUES($1,'needs_human_review','[]'::jsonb,jsonb_build_array(jsonb_build_object('type','creator_appeal')),'appeal-v1',$2)",[req.params.id,note.trim()]);
     await c.query("COMMIT"); return {submission_id:req.params.id,state:"appealed"};
   } catch(e) { await c.query("ROLLBACK"); throw e; } finally { c.release(); }
 });

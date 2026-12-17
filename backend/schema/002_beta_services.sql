@@ -140,4 +140,10 @@ CREATE TABLE IF NOT EXISTS game_room_events (
 );
 CREATE INDEX IF NOT EXISTS game_room_events_history_idx ON game_room_events(room_id,id DESC);
 
+
+ALTER TABLE community_events
+    ADD COLUMN IF NOT EXISTS recurrence_key TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS community_events_recurrence_key_idx
+    ON community_events(recurrence_key) WHERE recurrence_key IS NOT NULL;
+
 COMMIT;

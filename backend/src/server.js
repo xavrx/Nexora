@@ -319,7 +319,8 @@ app.post("/api/v1/economy/gifts",{preHandler:role("administrator")},async req=>{
 });
 app.post("/api/v1/admin/events",{preHandler:role("administrator")},async req=>{
   const b=req.body||{},start=new Date(b.starts_at),end=new Date(b.ends_at),judgingEnd=new Date(b.judging_ends_at||new Date(end.getTime()+15*86400000));
-  if(typeof b.title!=="string" || b.title.trim().length<3 || b.title.length>100 || typeof b.timezone!=="string" || !Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end<=start || !Number.isFinite(judgingEnd.getTime()) || judgingEnd<=end || !Number.isSafeInteger(b.reward_pool_nx) || b.reward_pool_nx<0 || b.reward_pool_nx>100000000)error(400,"INVALID_EVENT","Title, timezone, dates and a valid reward pool are required.");
+  let timezoneValid=true;try{new Intl.DateTimeFormat("en-US",{timeZone:b.timezone}).format(new Date());}catch{timezoneValid=false;}
+  if(typeof b.title!=="string" || b.title.trim().length<3 || b.title.length>100 || typeof b.timezone!=="string" || !timezoneValid || !Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end<=start || !Number.isFinite(judgingEnd.getTime()) || judgingEnd<=end || !Number.isSafeInteger(b.reward_pool_nx) || b.reward_pool_nx<0 || b.reward_pool_nx>100000000)error(400,"INVALID_EVENT","Title, timezone, dates and a valid reward pool are required.");
   const r=await pool.query("INSERT INTO community_events(title,rules,timezone,starts_at,ends_at,judging_ends_at,reward_pool_nx,created_by) VALUES($1,$2::jsonb,$3,$4,$5,$6,$7,$8) RETURNING *",[b.title.trim(),JSON.stringify(b.rules||{}),b.timezone,start,end,judgingEnd,b.reward_pool_nx,req.account.id]);
   return {event:r.rows[0]};
 });
@@ -370,8 +371,9 @@ app.get("/api/v1/events",async()=>{const r=await pool.query("SELECT id,title,rul
 app.get("/api/v1/events/:id/results",async req=>{
   const e=await pool.query("SELECT id,title,reward_pool_nx,finalized_at FROM community_events WHERE id=$1",[req.params.id]);
   if(!e.rowCount)error(404,"EVENT_NOT_FOUND","Event not found.");
+  if(!e.rows[0].finalized_at)return {event:e.rows[0],finalized:false,results:[]};
   const scores=await pool.query("SELECT en.id,en.creator_id,u.username,COALESCE(SUM(j.score),0)::numeric AS score,en.reward_transaction_id FROM event_entries en JOIN users u ON u.id=en.creator_id LEFT JOIN event_judging j ON j.entry_id=en.id WHERE en.event_id=$1 GROUP BY en.id,en.creator_id,u.username,en.reward_transaction_id ORDER BY score DESC,en.id",[req.params.id]);
-  return {event:e.rows[0],finalized:!!e.rows[0].finalized_at,results:scores.rows};
+  return {event:e.rows[0],finalized:true,results:scores.rows};
 });
 app.post("/api/v1/events/:id/entries",{preHandler:auth},async req=>{
   const sid=req.body?.submission_id; if(typeof sid!=="string") error(400,"SUBMISSION_REQUIRED","Submission ID is required.");

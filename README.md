@@ -11,6 +11,7 @@ The current branch contains an early native Nintendo client prototype and a Node
 - Nintendo online screen with API health check, account registration/login/logout and catalog retrieval.
 - A genre selector for car soccer, football, racing, platformer, adventure, puzzle, simulation and strategy.
 - A local submission-review preview that demonstrates genre-neutral handling.
+- The NEX v1/v2 package specification and server-side structural validation ([format documentation](docs/NEX_PACKAGE_FORMAT.md)).
 - A local-only NX test wallet and developer test panel.
 
 The editor is an early local 2D/depth-aware isometric prototype, not the finished 2D/3D Creator Studio. The 3DS client is partially connected to the API for account access and catalog requests. The API server now implements drafts, uploads, submissions, moderation, publication, downloads, NX economy, contests, friendships and multiplayer rooms, but it is not deployed to a live host.

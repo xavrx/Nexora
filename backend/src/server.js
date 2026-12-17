@@ -402,7 +402,7 @@ app.put("/api/v1/games/:id/cloud-save",{preHandler:auth},async req=>{
     const owned=await pool.query("SELECT id FROM game_purchases WHERE buyer_id=$1 AND game_id=$2",[req.account.id,req.params.id]);
     if(!owned.rowCount)error(403,"PURCHASE_REQUIRED","Purchase this game to use cloud saves.");
   }
-  const r=await pool.query("INSERT INTO game_cloud_saves(user_id,game_id,save_data,revision) VALUES($1,$2,$3::jsonb,1) ON CONFLICT(user_id,game_id) DO UPDATE SET save_data=EXCLUDED.save_data,revision=game_cloud_saves.revision+1,updated_at=now() WHERE game_cloud_saves.revision=$4 RETURNING revision,updated_at",[req.account.id,req.params.id,serialized,b.expected_revision]);
+  const r=await pool.query("INSERT INTO game_cloud_saves(user_id,game_id,save_data,revision) SELECT $1,$2,$3::jsonb,1 WHERE $4=0 ON CONFLICT(user_id,game_id) DO UPDATE SET save_data=EXCLUDED.save_data,revision=game_cloud_saves.revision+1,updated_at=now() WHERE game_cloud_saves.revision=$4 RETURNING revision,updated_at",[req.account.id,req.params.id,serialized,b.expected_revision]);
   if(!r.rowCount)error(409,"SAVE_REVISION_CONFLICT","Cloud save changed on another device; reload before saving again.");
   return {revision:r.rows[0].revision,updated_at:r.rows[0].updated_at};
 });

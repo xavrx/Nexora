@@ -4,7 +4,7 @@ Nexora is a creator-first game platform prototype for the New Nintendo 3DS famil
 
 ## Current 3DS beta foundation
 
-The current branch contains an early native client prototype with:
+The current branch contains an early native Nintendo client prototype and a Node.js/PostgreSQL backend implementation with:
 - Home navigation for Discover, Avatar, Friends and Settings.
 - A small playable movement test using the Circle Pad and A to jump.
 - A Creator Studio preview opened with R from Home.
@@ -12,7 +12,7 @@ The current branch contains an early native client prototype with:
 - A local submission-review preview that demonstrates genre-neutral handling.
 - A local-only NX test wallet and developer test panel.
 
-The Creator Studio preview is deliberately local: its checks are placeholders and are not a real online moderation bot. It does not upload games, execute user packages, publish content or connect to a server.
+The current Creator Studio is still a local preview. The backend now has account, draft, upload-intent, submission, moderation, publication, catalog, download, NX gift, event and friend API routes, but these services are not deployed or connected to the 3DS client yet.
 
 ## Product rule: creators make the games
 
@@ -28,9 +28,8 @@ A game is not rejected merely because it belongs to a familiar genre such as car
 - Upload service, package scanning, moderation bot and human appeals.
 - Public catalog, game versioning, creator dashboards and reporting.
 - Server-authoritative NX ledger, purchases, refunds, gifts and recurring events.
-- Android and Windows clients alongside the 3DS client.
 
-These features are not represented as implemented until their services, clients and tests exist. Advanced AI editing, online accounts, payments, gifting, cloud saves and online moderation are not connected in this prototype.
+These services are under active beta implementation. The 3DS client still needs account screens, online service integration and the full editable 2D/3D Creator Studio. Advanced AI scene editing, payment-provider integration, automated package scanning and production deployment remain unfinished.
 
 ## Security and economy
 
@@ -45,8 +44,6 @@ GitHub Actions is configured to build and package the 3DS client as a CIA. A CIA
 
 A versioned draft API contract now documents identity, creator uploads, immutable review versions, moderation appeals, catalog publication, the server-authoritative NX ledger, recurring events, authorization boundaries and minimum launch tests. It is a specification only; these services are not deployed yet. See [Platform API Contract](docs/PLATFORM_API_CONTRACT.md), [Security Threat Model](docs/SECURITY_THREAT_MODEL.md) and the [Backend Schema Notes](backend/README.md).
 
-## Supported target
+## Beta scope
 
-- New Nintendo 3DS
-- New Nintendo 3DS XL
-- New Nintendo 2DS XL
+Nexora beta is focused exclusively on the Nintendo 3DS family: New Nintendo 3DS, New Nintendo 3DS XL and New Nintendo 2DS XL. Android and Windows are explicitly out of scope until after the Nintendo beta.

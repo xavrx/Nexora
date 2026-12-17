@@ -94,7 +94,7 @@ A machine decision must include rule IDs, evidence references, scanner/model ver
 | POST | `/creator/submissions/{id}/publish` | Publish an approved immutable version |
 | POST | `/catalog/games/{id}/reports` | Report a published listing |
 
-Only an approved immutable version may be published. Publication records the exact submission version, creator, release version, visibility and price. A later upload is a new version and must pass review again. Reports create an auditable moderation case; they do not automatically prove wrongdoing.
+Only an approved immutable version may be published. Cloud saves are private per-user/per-game JSON objects with a 32 KB limit and optimistic revision checks. Publication records the exact submission version, creator, release version, visibility and price. A later upload is a new version and must pass review again. Reports create an auditable moderation case; they do not automatically prove wrongdoing.
 
 ## 7. NX ledger and marketplace
 

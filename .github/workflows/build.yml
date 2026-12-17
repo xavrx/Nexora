@@ -35,6 +35,8 @@ jobs:
           dkp-pacman -S --noconfirm 3ds-dev 3dstools
       - name: Build executable
         run: make
+      - name: Verify executable output
+        run: test -s Nexora.elf
       - name: Generate icon and banner
         run: |
           python3 -m pip install --break-system-packages Pillow
@@ -43,8 +45,11 @@ jobs:
           bannertool makebanner -i banner.png -a banner.wav -o banner.bin
       - name: Package installable CIA
         run: makerom -f cia -o Nexora.cia -rsf project.rsf -target t -exefslogo -elf Nexora.elf -icon Nexora.smdh -banner banner.bin
-      - name: Verify CIA
-        run: test -s Nexora.cia
+      - name: Verify CIA structure
+        run: |
+          set -eu
+          test -s Nexora.cia
+          ctrtool --info Nexora.cia
       - name: Upload CIA
         uses: actions/upload-artifact@v4
         with:

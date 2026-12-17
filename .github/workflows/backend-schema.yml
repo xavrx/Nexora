@@ -42,8 +42,10 @@ jobs:
           sudo apt-get install -y postgresql-client
       - name: Check API server JavaScript syntax
         run: node --check backend/src/server.js
-      - name: Apply schema
+      - name: Apply base schema
         run: psql -v ON_ERROR_STOP=1 -f backend/schema/001_initial.sql
+      - name: Apply Nintendo beta services migration
+        run: psql -v ON_ERROR_STOP=1 -f backend/schema/002_beta_services.sql
       - name: Verify balanced NX transfer
         run: psql -v ON_ERROR_STOP=1 -f backend/tests/ledger_smoke.sql
       - name: Reject unbalanced NX transaction

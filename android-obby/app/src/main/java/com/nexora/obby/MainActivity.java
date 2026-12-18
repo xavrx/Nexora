@@ -38,7 +38,7 @@ public class MainActivity extends Activity {
         private int tokens;
         private int selectedSkin;
         private int selectedHair,selectedPants,selectedShoes;
-        private float lastCameraX;
+        private float lastCameraX,lastCameraY,lastPinchDistance;\n        private boolean cameraGesture;
         private boolean rewardApplied;
         private final android.content.SharedPreferences wallet;
         HudView(Activity c, Game3DView g) { super(c); game=g; wallet=c.getSharedPreferences("nexus_wallet",android.content.Context.MODE_PRIVATE); tokens=wallet.getInt("tokens",0); selectedSkin=wallet.getInt("skin",0); selectedHair=wallet.getInt("hair",0);selectedPants=wallet.getInt("pants",0);selectedShoes=wallet.getInt("shoes",0);game.setSkin(selectedSkin);game.setHair(selectedHair);game.setPants(selectedPants);game.setShoes(selectedShoes); setLayerType(View.LAYER_TYPE_SOFTWARE,null); }
@@ -60,6 +60,7 @@ public class MainActivity extends Activity {
                 fill(c,0xff43d7b5);c.drawRoundRect(w*.075f,h*.36f,w*.185f,h*.53f,24,24,p);fill(c,0xffff7048);c.drawRoundRect(w*.315f,h*.36f,w*.425f,h*.53f,24,24,p);fill(c,0xff62a8ef);c.drawRoundRect(w*.555f,h*.36f,w*.665f,h*.53f,24,24,p);fill(c,0xffaa65dc);c.drawRoundRect(w*.795f,h*.36f,w*.905f,h*.53f,24,24,p);
                 text(c,"OBBY 3D",w*.075f,h*.62f,20,Color.WHITE);text(c,"LAVA RUSH",w*.305f,h*.62f,19,Color.WHITE);text(c,"NEXORA DRIVE",w*.535f,h*.62f,18,Color.WHITE);text(c,"SKY PARKOUR",w*.775f,h*.62f,18,Color.WHITE);
                 text(c,"Plataformas",w*.075f,h*.68f,14,0xffc3d6ed);text(c,"Carrera",w*.305f,h*.68f,14,0xffffd2bd);text(c,"Conducción",w*.535f,h*.68f,14,0xffc8e4ff);text(c,"Ciudad aérea",w*.775f,h*.68f,14,0xffe4c9ff);
+                panel(c,w*.34f,h*.70f,w*.66f,h*.77f,0xdd153e54);text(c,"NEON TOWER",w*.405f,h*.735f,19,Color.WHITE);text(c,"Torre de obstáculos",w*.385f,h*.765f,14,0xff8cf5df);
                 button(c,"PERSONALIZAR PERSONAJE",w*.31f,h*.80f,w*.69f,h*.90f);text(c,"NEXUS: "+tokens,w*.06f,h*.95f,18,0xffffdf80);
                 return;
             }
@@ -90,8 +91,8 @@ public class MainActivity extends Activity {
             }
             // HUD de partida
             panel(c,18,18,132,112,0xbb10233d);text(c,"☰",51,79,43,Color.WHITE);
-            text(c,new String[]{"NEXORA OBBY","LAVA RUSH","NEXORA DRIVE","SKY PARKOUR"}[game.getMode()],w*.34f,40,21,Color.WHITE);
-            text(c,tokens+" F",w*.84f,38,18,0xffffdf80);
+            text(c,new String[]{"NEXORA OBBY","LAVA RUSH","NEXORA DRIVE","SKY PARKOUR","NEON TOWER"}[game.getMode()],w*.34f,40,21,Color.WHITE);
+            text(c,tokens+" NEXUS",w*.84f,38,18,0xffffdf80);
             text(c,"META  •  "+game.getProgress()+"%",w*.43f,58,14,0xff8cf5df);
             // Joystick
             float cx=w*.16f, cy=h*.77f, rad=Math.min(w,h)*.16f;
@@ -111,7 +112,7 @@ public class MainActivity extends Activity {
             float x=e.getX(index),y=e.getY(index);
             if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN){
                 if(screen==0&&action==MotionEvent.ACTION_DOWN){
-                    if(y>h*.77f){screen=5;invalidate();return true;}game.setMode(x<w*.255f?0:(x<w*.495f?1:(x<w*.735f?2:3)));screen=1;rewardApplied=false;game.startGame();invalidate();return true;
+                    if(y>h*.77f){screen=5;invalidate();return true;}int mode=(y>h*.69f&&y<h*.79f)?4:(x<w*.255f?0:(x<w*.495f?1:(x<w*.735f?2:3)));game.setMode(mode);screen=1;rewardApplied=false;game.startGame();invalidate();return true;
                 }
                 if(action==MotionEvent.ACTION_DOWN&&screen==5){if(y>h*.84f){screen=0;}else{int row=Math.max(0,Math.min(3,(int)((y/h-.235f)/.135f)));int chosen=Math.max(0,Math.min(4,(int)((x/w-.315f)/.115f)));if(row==0){selectedSkin=Math.min(3,chosen);wallet.edit().putInt("skin",selectedSkin).apply();game.setSkin(selectedSkin);}else if(row==1){selectedHair=chosen;wallet.edit().putInt("hair",chosen).apply();game.setHair(chosen);}else if(row==2){selectedPants=chosen;wallet.edit().putInt("pants",chosen).apply();game.setPants(chosen);}else{selectedShoes=chosen;wallet.edit().putInt("shoes",chosen).apply();game.setShoes(chosen);}}invalidate();return true;}
                 if(action==MotionEvent.ACTION_DOWN&&screen==2){
@@ -125,7 +126,7 @@ public class MainActivity extends Activity {
                 if(action==MotionEvent.ACTION_DOWN&&screen==4){if(x<150&&y<125){screen=2;game.setPaused(true);}invalidate();return true;}
                 if(action==MotionEvent.ACTION_DOWN&&x<150&&y<125){screen=2;game.setPaused(true);invalidate();return true;}
                 if(screen==1){
-                    lastCameraX=x;
+                    lastCameraX=x;lastCameraY=y;lastPinchDistance=-1;cameraGesture=false;
                     float cx=w*.16f,cy=h*.77f,rad=Math.min(w,h)*.19f;
                     if(Math.hypot(x-cx,y-cy)<rad&&joystickPointerId==-1){
                         joystickHeld=true;joystickPointerId=e.getPointerId(index);updateJoy(x,y,cx,cy,rad);
@@ -136,7 +137,9 @@ public class MainActivity extends Activity {
                 }
                 return true;
             }
-            if(action==MotionEvent.ACTION_MOVE&&screen==1&&!joystickHeld){float dx=e.getX()-lastCameraX;game.rotateCamera(dx*.008f);lastCameraX=e.getX();invalidate();return true;}
+            if(action==MotionEvent.ACTION_MOVE&&screen==1&&!joystickHeld){
+                if(e.getPointerCount()>=2){float dx=e.getX(0)-e.getX(1),dy=e.getY(0)-e.getY(1);float dist=(float)Math.hypot(dx,dy);if(lastPinchDistance>0)game.zoomCamera((lastPinchDistance-dist)*.012f);lastPinchDistance=dist;cameraGesture=true;}
+                else {float dx=e.getX()-lastCameraX,dy=e.getY()-lastCameraY;game.rotateCamera(dx*.0038f,-dy*.0038f);lastCameraX=e.getX();lastCameraY=e.getY();cameraGesture=true;}invalidate();return true;}
             if(action==MotionEvent.ACTION_MOVE&&joystickHeld){
                 int pi=e.findPointerIndex(joystickPointerId);
                 if(pi>=0){float rad=Math.min(w,h)*.19f;updateJoy(e.getX(pi),e.getY(pi),w*.16f,h*.77f,rad);}
@@ -148,7 +151,7 @@ public class MainActivity extends Activity {
                     joystickHeld=false;joystickPointerId=-1;joyX=joyY=0;game.move(0,0);
                 }
                 if(game.getMode()==2&&(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP||action==MotionEvent.ACTION_CANCEL))game.stopAccelerate();
-                if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP||action==MotionEvent.ACTION_CANCEL)game.setSprint(false);
+                if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP||action==MotionEvent.ACTION_CANCEL){game.setSprint(false);lastPinchDistance=-1;}
                 invalidate();return true;
             }
             return true;

@@ -175,6 +175,7 @@ int main(void) {
     unsigned int selected_genre = 0;
     char draft_title[48] = "My Nexora Game";
     bool local_checks_passed = false;
+    char editor_status[48] = "Scene ready";
 
     while (aptMainLoop()) {
         hidScanInput();
@@ -243,7 +244,8 @@ int main(void) {
                     if (selected_object >= scene_count) selected_object = scene_count - 1;
                 }
             }
-            if (kDown & KEY_L) editor_save();
+            if (kDown & KEY_L) snprintf(editor_status, sizeof(editor_status), "%s", editor_save() ? "Scene saved to SD" : "Save failed");
+            if (kDown & KEY_SELECT) snprintf(editor_status, sizeof(editor_status), "%s", editor_load() ? "Scene loaded from SD" : "No valid saved scene");
             if (kDown & KEY_START) {
                 if (scene_objects[0].type != OBJ_PLAYER) scene_objects[0].type = OBJ_PLAYER;
                 page = PAGE_TEST; player_velocity_y = 0.0f; player_grounded = false; game_over = false; game_score = 0;

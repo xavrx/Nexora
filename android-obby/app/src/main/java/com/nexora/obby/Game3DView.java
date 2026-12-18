@@ -112,7 +112,7 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
         // distant scenery
         for(int i=0;i<5;i++){float z=pz-9-i*7f;draw(-7.0f,1.1f,z,2.0f,2.2f,2.0f,0xff397b68);draw(7.0f,1.6f,z,2.3f,3.2f,2.3f,0xff397b68);}
         if(gameMode!=2){
-        boolean firstPerson=cameraDistance<.82f;\n        if(!firstPerson){\n        float walkPhase=(float)Math.sin(System.nanoTime()/1.0e8);\n        float stride=(Math.abs(moveX)+Math.abs(moveY)>0.12f)?walkPhase*.16f:0f;\n        float armSwing=(Math.abs(moveX)+Math.abs(moveY)>0.12f)?-walkPhase*.18f:0f;\n        int bodyColor=0xffffd18a;\n        draw(px,py+.62f,pz,.34f,.34f,.34f,bodyColor);
+        boolean firstPerson=cameraDistance<.82f;\n        if(!firstPerson){\n        float walkPhase=(float)Math.sin(System.nanoTime()/1.0e8);\n        float moving=Math.abs(moveX)+Math.abs(moveY)>0.12f?1f:0f;\n        float airborne=vy>0.15f||py>.68f?1f:0f;\n        float stride=moving*walkPhase*.16f+airborne*.10f;\n        float armSwing=-moving*walkPhase*.18f+airborne*.12f;\n        int bodyColor=0xffffd18a;\n        draw(px,py+.62f,pz,.34f,.34f,.34f,bodyColor);
         int[] hairColors={0xff4b2c20,0xff171717,0xffd9a441,0xffd64c35,0xff6b42a8};
         draw(px,py+.82f,pz,.38f,.16f,.38f,hairColors[hair]);draw(px,py+.72f,pz-.16f,.34f,.13f,.18f,hairColors[hair]);
         draw(px-.105f,py+.64f,pz-.178f,.045f,.055f,.025f,0xff202538);draw(px+.105f,py+.64f,pz-.178f,.045f,.055f,.025f,0xff202538);draw(px,py+.535f,pz-.184f,.105f,.025f,.025f,0xff9d3e50);

@@ -4,6 +4,11 @@ on:
   push:
     branches: [android-apk-build]
     paths: ['android-obby/**', '.github/workflows/build-android-apk.yml']
+  pull_request:
+    branches: [beta-foundation]
+    paths: ['android-obby/**', '.github/workflows/build-android-apk.yml']
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -14,6 +19,8 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'

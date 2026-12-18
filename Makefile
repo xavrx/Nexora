@@ -14,7 +14,6 @@ APP_DESCRIPTION := Nexora creator and gaming platform
 APP_AUTHOR := Xavrx
 ICON := icon.png
 
-# The 3DS ABI requires hard-float and the soft thread pointer model.
 ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard
 
 CFLAGS := -g -Wall -O2 -mword-relocations -ffunction-sections $(ARCH) -I$(DEVKITPRO)/libctru/include
@@ -22,12 +21,13 @@ CFLAGS += -D__3DS__ -mtp=soft
 export CFLAGS
 CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++11
 ASFLAGS := -g $(ARCH)
-# devkitARM's 3ds_rules invokes the linker directly; do not pass compiler-only
-# architecture flags here because GNU ld interprets -mfloat-abi as an emulation.
-LDFLAGS = -specs=3dsx.specs -g -Wl,-Map,$(notdir $*.map)
+
+# 3ds_rules normally links through LD. Use the devkitARM GCC driver so
+# -specs=3dsx.specs and -Wl options are interpreted by the driver, not raw ld.
+LD := $(DEVKITARM)/bin/arm-none-eabi-gcc
+LDFLAGS := -specs=3dsx.specs -g $(ARCH) -mtp=soft -Wl,-Map,$(notdir $*.map)
 LIBS := -lctru -lm
 
-# Export compiler and linker paths before loading the official rules.
 LIBDIRS := $(DEVKITPRO)/libctru
 export LIBDIRS
 

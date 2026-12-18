@@ -100,6 +100,7 @@ public class MainActivity extends Activity {
             // Jump button
             fill(c,0xaa1e8c80);c.drawCircle(w*.86f,h*.77f,rad*.96f,p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(5);p.setColor(0xff8cf5df);c.drawCircle(w*.86f,h*.77f,rad*.96f,p);p.setStyle(Paint.Style.FILL);
             text(c,game.getMode()==2?"▶":"↑",w*.86f-20,h*.77f+18,54,Color.WHITE);text(c,game.getMode()==2?"ACELERAR":"SALTAR",w*.86f-48,h*.77f+rad*1.18f,17,Color.WHITE);
+            if(game.getMode()!=2){fill(c,0xaa8c4bc4);c.drawCircle(w*.68f,h*.77f,rad*.72f,p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(4);p.setColor(0xffe6c8ff);c.drawCircle(w*.68f,h*.77f,rad*.72f,p);p.setStyle(Paint.Style.FILL);text(c,"»",w*.68f-17,h*.77f+18,42,Color.WHITE);text(c,"CORRER",w*.68f-39,h*.77f+rad*.96f,15,Color.WHITE);}
             if(game.isDead()){panel(c,w*.37f,h*.39f,w*.63f,h*.59f,0xee172943);text(c,"¡OUCH!",w*.46f,h*.48f,25,0xffff8793);text(c,"Regenerando…",w*.42f,h*.54f,15,Color.WHITE);}
             if(screen==1)postInvalidateDelayed(100);
         }
@@ -130,7 +131,7 @@ public class MainActivity extends Activity {
                         joystickHeld=true;joystickPointerId=e.getPointerId(index);updateJoy(x,y,cx,cy,rad);
                     } else if(Math.hypot(x-w*.86f,y-h*.77f)<rad*1.05f){
                         if(game.getMode()==2)game.accelerate();else game.jump();
-                    }
+                    } else if(game.getMode()!=2&&Math.hypot(x-w*.68f,y-h*.77f)<rad*.78f){game.setSprint(true);}
                     invalidate();return true;
                 }
                 return true;
@@ -147,6 +148,7 @@ public class MainActivity extends Activity {
                     joystickHeld=false;joystickPointerId=-1;joyX=joyY=0;game.move(0,0);
                 }
                 if(game.getMode()==2&&(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP||action==MotionEvent.ACTION_CANCEL))game.stopAccelerate();
+                if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP||action==MotionEvent.ACTION_CANCEL)game.setSprint(false);
                 invalidate();return true;
             }
             return true;

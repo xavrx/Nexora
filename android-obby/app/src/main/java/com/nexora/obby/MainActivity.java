@@ -52,13 +52,13 @@ public class MainActivity extends Activity {
             if(screen==0){
                 fill(c,0xff101a32);c.drawRect(0,0,w,h,p);
                 fill(c,0xff1d3b59);for(int i=0;i<10;i++)c.drawCircle((i*193+40)%((int)w),h*.76f+(i%2)*35,74,p);
-                text(c,"NEXUS",w*.08f,h*.18f,Math.min(76,w*.11f),Color.WHITE);
+                text(c,"NEXORA",w*.08f,h*.18f,Math.min(76,w*.11f),Color.WHITE);
                 text(c,"ELIGE TU EXPERIENCIA",w*.06f,h*.23f,24,0xff70f0d1);
                 panel(c,w*.035f,h*.31f,w*.335f,h*.77f,0xdd192d49);panel(c,w*.365f,h*.31f,w*.635f,h*.77f,0xdd38283f);panel(c,w*.665f,h*.31f,w*.965f,h*.77f,0xdd243b38);
                 fill(c,0xff43d7b5);c.drawRoundRect(w*.095f,h*.39f,w*.275f,h*.57f,24,24,p);fill(c,0xffff7048);c.drawRoundRect(w*.415f,h*.39f,w*.585f,h*.57f,24,24,p);fill(c,0xff62a8ef);c.drawRoundRect(w*.745f,h*.39f,w*.885f,h*.57f,24,24,p);
-                text(c,"OBBY 3D",w*.09f,h*.65f,21,Color.WHITE);text(c,"LAVA RUSH",w*.39f,h*.65f,21,Color.WHITE);text(c,"NEXUS DRIVE",w*.69f,h*.65f,19,Color.WHITE);
+                text(c,"OBBY 3D",w*.09f,h*.65f,21,Color.WHITE);text(c,"LAVA RUSH",w*.39f,h*.65f,21,Color.WHITE);text(c,"NEXORA DRIVE",w*.69f,h*.65f,19,Color.WHITE);
                 text(c,"Plataformas",w*.10f,h*.71f,14,0xffc3d6ed);text(c,"Carrera de lava",w*.39f,h*.71f,14,0xffffd2bd);text(c,"Conducción",w*.73f,h*.71f,14,0xffc8e4ff);
-                button(c,"CAMBIAR SKIN",w*.35f,h*.81f,w*.65f,h*.91f);text(c,"FICHAS: "+tokens,w*.06f,h*.95f,18,0xffffdf80);
+                button(c,"CAMBIAR SKIN",w*.35f,h*.81f,w*.65f,h*.91f);text(c,"NEXUS: "+tokens,w*.06f,h*.95f,18,0xffffdf80);
                 return;
             }
             if(screen==5){fill(c,0xff101a32);c.drawRect(0,0,w,h,p);text(c,"ELIGE TU SKIN",w*.30f,h*.18f,38,Color.WHITE);String[] names={"CLÁSICA","ROJA","AZUL","VERDE"};int[] colors={0xffe84b75,0xffe74c3c,0xff3478db,0xff2ebd85};for(int i=0;i<4;i++){float sx=w*(.15f+i*.23f);panel(c,sx-48,h*.32f,sx+48,h*.62f,0xff243b58);fill(c,colors[i]);c.drawCircle(sx,h*.43f,27,p);c.drawRoundRect(sx-22,h*.47f,sx+22,h*.57f,8,8,p);text(c,names[i],sx-40,h*.68f,14,Color.WHITE);}button(c,"VOLVER",w*.36f,h*.83f,w*.64f,h*.94f);return;}
@@ -82,13 +82,13 @@ public class MainActivity extends Activity {
             if(screen==4){
                 fill(c,0x9906111f);c.drawRect(0,0,w,h,p);panel(c,w*.28f,h*.28f,w*.72f,h*.72f,0xff172943);panel(c,18,18,132,112,0xbb10233d);text(c,"☰",51,79,43,Color.WHITE);
                 text(c,"¡HAS GANADO!",w*.36f,h*.40f,34,0xff8cf5df);
-                text(c,"Recompensa: +5 fichas",w*.34f,h*.51f,23,0xffffdf80);
-                text(c,"Saldo: "+tokens+" fichas",w*.40f,h*.60f,19,Color.WHITE);
+                text(c,"Recompensa: +5 Nexus",w*.34f,h*.51f,23,0xffffdf80);
+                text(c,"Saldo: "+tokens+" Nexus",w*.40f,h*.60f,19,Color.WHITE);
                 text(c,"Abre el menú ☰ para continuar",w*.34f,h*.69f,16,0xffc4d5e8);return;
             }
             // HUD de partida
             panel(c,18,18,132,112,0xbb10233d);text(c,"☰",51,79,43,Color.WHITE);
-            text(c,game.getMode()==0?"NEXUS OBBY":(game.getMode()==1?"LAVA RUSH":"NEXUS DRIVE"),w*.34f,40,21,Color.WHITE);
+            text(c,game.getMode()==0?"NEXORA OBBY":(game.getMode()==1?"LAVA RUSH":"NEXORA DRIVE"),w*.34f,40,21,Color.WHITE);
             text(c,tokens+" F",w*.84f,38,18,0xffffdf80);
             text(c,"META  •  "+game.getProgress()+"%",w*.43f,58,14,0xff8cf5df);
             // Joystick

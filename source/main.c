@@ -161,7 +161,7 @@ int main(void) {
     char catalog_response[512] = {0};
     bool catalog_loaded = false;
     bool signed_in = false;
-    float player_velocity_y = 0.0f;
+    int player_velocity_y = 0;
     bool player_grounded = false;
     bool game_over = false;
     unsigned int game_score = 0;
@@ -248,7 +248,7 @@ int main(void) {
             if (kDown & KEY_SELECT) snprintf(editor_status, sizeof(editor_status), "%s", editor_load() ? "Scene loaded from SD" : "No valid saved scene");
             if (kDown & KEY_START) {
                 if (scene_objects[0].type != OBJ_PLAYER) scene_objects[0].type = OBJ_PLAYER;
-                page = PAGE_TEST; player_velocity_y = 0.0f; player_grounded = false; game_over = false; game_score = 0;
+                page = PAGE_TEST; player_velocity_y = 0; player_grounded = false; game_over = false; game_score = 0;
             }
             if (kDown & KEY_B) page = PAGE_CREATOR;
         } else if (page == PAGE_ONLINE) {
@@ -313,28 +313,28 @@ int main(void) {
                 if (circle.dx > 60) scene_objects[0].x = clamp_int(scene_objects[0].x + 1, 1, 38);
                 if (circle.dx < -60) scene_objects[0].x = clamp_int(scene_objects[0].x - 1, 1, 38);
                 if ((kDown & KEY_A) && player_grounded) {
-                    player_velocity_y = -3.2f;
+                    player_velocity_y = -32;
                     player_grounded = false;
                 }
-                player_velocity_y += 0.35f;
-                if (player_velocity_y > 2.5f) player_velocity_y = 2.5f;
+                player_velocity_y += 4;
+                if (player_velocity_y > 25) player_velocity_y = 25;
                 int old_y = scene_objects[0].y;
                 int next_y = clamp_int(old_y + (int)(player_velocity_y > 0 ? 1 : (player_velocity_y < 0 ? -1 : 0)), 1, 12);
                 scene_objects[0].y = next_y;
                 player_grounded = false;
-                if (player_velocity_y >= 0.0f) {
+                if (player_velocity_y >= 0) {
                     for (unsigned int i = 1; i < scene_count; i++) {
                         if (scene_objects[i].type == OBJ_PLATFORM &&
                             scene_objects[0].x == scene_objects[i].x &&
                             old_y < scene_objects[i].y && next_y >= scene_objects[i].y - 1) {
                             scene_objects[0].y = scene_objects[i].y - 1;
-                            player_velocity_y = 0.0f;
+                            player_velocity_y = 0;
                             player_grounded = true;
                         }
                     }
                     if (scene_objects[0].y >= 11) {
                         scene_objects[0].y = 11;
-                        player_velocity_y = 0.0f;
+                        player_velocity_y = 0;
                         player_grounded = true;
                     }
                 }

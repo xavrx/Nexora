@@ -182,6 +182,7 @@ jobs:
           path: |
             Nexora.cia
             Nexora.elf
+            Nexora-link.map
             Nexora.map
             Nexora-elf-report.txt
             Nexora-disassembly.txt

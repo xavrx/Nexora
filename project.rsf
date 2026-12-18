@@ -23,6 +23,10 @@ AccessControlInfo:
   AffinityMask          : 1
   Priority              : 0x30
   MaxCpu                : 0x9E
+  CoreVersion           : 2
+  DescVersion           : 2
+  ReleaseKernelMajor    : "02"
+  ReleaseKernelMinor    : "33"
 
 SystemControlInfo:
   SaveDataSize          : 0KB

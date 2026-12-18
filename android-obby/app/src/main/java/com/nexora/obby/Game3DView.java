@@ -34,11 +34,11 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
     public void move(float x,float y){moveX=x;moveY=y;}
     public void jump(){if(!paused&&!dead&&py<=1.03f)vy=7.2f;}
     public void setPaused(boolean v){paused=v;move(0,0);}
-    public void startGame(){started=true;paused=false;dead=false;won=false;resetPosition();}
-    public void regenerate(){dead=false;resetPosition();paused=false;}
+    public void startGame(){started=true;paused=false;dead=false;won=false;progress=0;resetPosition();}
+    public void regenerate(){dead=false;px=0;py=.95f;pz=Math.max(-34,5-progress*.48f);vy=0;paused=false;}
     private void resetPosition(){px=0;py=.95f;pz=5;vy=0;}
     public int getProgress(){return progress;}
-    public boolean isDead(){return dead;}
+    public boolean isDead(){return dead;}\n    public boolean isWon(){return won;}
 
     @Override public void onSurfaceCreated(GL10 gl,EGLConfig config){
         GLES20.glClearColor(.035f,.075f,.14f,1);GLES20.glEnable(GLES20.GL_DEPTH_TEST);
@@ -51,7 +51,7 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
     @Override public void onSurfaceChanged(GL10 gl,int w,int h){GLES20.glViewport(0,0,w,h);Matrix.perspectiveM(projection,0,55f,(float)w/Math.max(1,h),.1f,100f);}
     @Override public void onDrawFrame(GL10 gl){
         long now=System.nanoTime();float dt=Math.min(.04f,(now-last)/1e9f);last=now;
-        if(!paused&&started&&!dead&&!won)update(dt);
+        if(!paused&&started&&!won)update(dt);
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT|GLES20.GL_DEPTH_BUFFER_BIT);
         float camZ=pz+8.5f;
         Matrix.setLookAtM(view,0,px,py+5.5f,camZ,px*.35f,0,pz-5.0f,0,1,0);

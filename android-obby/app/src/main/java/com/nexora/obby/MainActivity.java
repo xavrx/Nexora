@@ -35,10 +35,10 @@ public class MainActivity extends Activity {
         private boolean joystickHeld;
         private int joystickPointerId=-1;
         private long lastTap;
-        private int robux;
+        private int tokens;
         private boolean rewardApplied;
         private final android.content.SharedPreferences wallet;
-        HudView(Activity c, Game3DView g) { super(c); game=g; wallet=c.getSharedPreferences("nexora_wallet",android.content.Context.MODE_PRIVATE); robux=wallet.getInt("robux",0); setLayerType(View.LAYER_TYPE_SOFTWARE,null); }
+        HudView(Activity c, Game3DView g) { super(c); game=g; wallet=c.getSharedPreferences("nexus_wallet",android.content.Context.MODE_PRIVATE); tokens=wallet.getInt("tokens",0); setLayerType(View.LAYER_TYPE_SOFTWARE,null); }
 
         private void fill(Canvas c,int color){p.setColor(color);p.setStyle(Paint.Style.FILL);}
         private void text(Canvas c,String s,float x,float y,float size,int color){fill(c,color);p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));p.setTextSize(size);c.drawText(s,x,y,p);}
@@ -47,23 +47,20 @@ public class MainActivity extends Activity {
 
         @Override protected void onDraw(Canvas c){
             super.onDraw(c); float w=getWidth(),h=getHeight();
-            if(screen==1&&game.isWon()){if(!rewardApplied){robux+=5;wallet.edit().putInt("robux",robux).apply();rewardApplied=true;}screen=4;}
+            if(screen==1&&game.isWon()){if(!rewardApplied){tokens+=5;wallet.edit().putInt("tokens",tokens).apply();rewardApplied=true;}screen=4;}
             if(screen==0){
                 fill(c,0xff101a32);c.drawRect(0,0,w,h,p);
                 fill(c,0xff1d3b59);for(int i=0;i<10;i++)c.drawCircle((i*193+40)%((int)w),h*.76f+(i%2)*35,74,p);
-                text(c,"NEXORA",w*.08f,h*.18f,Math.min(76,w*.11f),Color.WHITE);
-                text(c,"ELIGE TU EXPERIENCIA",w*.08f,h*.29f,24,0xff70f0d1);
-                panel(c,w*.08f,h*.36f,w*.47f,h*.80f,0xdd192d49);
-                panel(c,w*.53f,h*.36f,w*.92f,h*.80f,0xdd38283f);
-                fill(c,0xff43d7b5);c.drawRoundRect(w*.15f,h*.43f,w*.40f,h*.62f,24,24,p);
-                fill(c,0xffff7048);c.drawRoundRect(w*.60f,h*.43f,w*.85f,h*.62f,24,24,p);
-                text(c,"OBBY 3D",w*.19f,h*.69f,24,Color.WHITE);
-                text(c,"LAVA RUSH",w*.59f,h*.69f,24,Color.WHITE);
-                text(c,"Saltos y plataformas",w*.14f,h*.74f,15,0xffc3d6ed);
-                text(c,"Corre sobre la lava",w*.59f,h*.74f,15,0xffffd2bd);
-                text(c,"SALDO: "+robux+" ROBUX",w*.08f,h*.91f,20,0xffffdf80);
+                text(c,"NEXUS",w*.08f,h*.18f,Math.min(76,w*.11f),Color.WHITE);
+                text(c,"ELIGE TU EXPERIENCIA",w*.06f,h*.23f,24,0xff70f0d1);
+                panel(c,w*.035f,h*.31f,w*.335f,h*.77f,0xdd192d49);panel(c,w*.365f,h*.31f,w*.635f,h*.77f,0xdd38283f);panel(c,w*.665f,h*.31f,w*.965f,h*.77f,0xdd243b38);
+                fill(c,0xff43d7b5);c.drawRoundRect(w*.095f,h*.39f,w*.275f,h*.57f,24,24,p);fill(c,0xffff7048);c.drawRoundRect(w*.415f,h*.39f,w*.585f,h*.57f,24,24,p);fill(c,0xff62a8ef);c.drawRoundRect(w*.745f,h*.39f,w*.885f,h*.57f,24,24,p);
+                text(c,"OBBY 3D",w*.09f,h*.65f,21,Color.WHITE);text(c,"LAVA RUSH",w*.39f,h*.65f,21,Color.WHITE);text(c,"NEXUS DRIVE",w*.69f,h*.65f,19,Color.WHITE);
+                text(c,"Plataformas",w*.10f,h*.71f,14,0xffc3d6ed);text(c,"Carrera de lava",w*.39f,h*.71f,14,0xffffd2bd);text(c,"Conducción",w*.73f,h*.71f,14,0xffc8e4ff);
+                button(c,"CAMBIAR SKIN",w*.35f,h*.81f,w*.65f,h*.91f);text(c,"FICHAS: "+tokens,w*.06f,h*.95f,18,0xffffdf80);
                 return;
             }
+            if(screen==5){fill(c,0xff101a32);c.drawRect(0,0,w,h,p);text(c,"ELIGE TU SKIN",w*.30f,h*.18f,38,Color.WHITE);String[] names={"CLÁSICA","ROJA","AZUL","VERDE"};int[] colors={0xffe84b75,0xffe74c3c,0xff3478db,0xff2ebd85};for(int i=0;i<4;i++){float sx=w*(.15f+i*.23f);panel(c,sx-48,h*.32f,sx+48,h*.62f,0xff243b58);fill(c,colors[i]);c.drawCircle(sx,h*.43f,27,p);c.drawRoundRect(sx-22,h*.47f,sx+22,h*.57f,8,8,p);text(c,names[i],sx-40,h*.68f,14,Color.WHITE);}button(c,"VOLVER",w*.36f,h*.83f,w*.64f,h*.94f);return;}
             if(screen==2 || screen==3){
                 fill(c,0x9906111f);c.drawRect(0,0,w,h,p);
                 panel(c,w*.20f,h*.08f,w*.80f,h*.92f,0xff172943);
@@ -84,14 +81,14 @@ public class MainActivity extends Activity {
             if(screen==4){
                 fill(c,0x9906111f);c.drawRect(0,0,w,h,p);panel(c,w*.28f,h*.28f,w*.72f,h*.72f,0xff172943);panel(c,18,18,132,112,0xbb10233d);text(c,"☰",51,79,43,Color.WHITE);
                 text(c,"¡HAS GANADO!",w*.36f,h*.40f,34,0xff8cf5df);
-                text(c,"Tu recompensa: +5 Robux",w*.34f,h*.51f,23,0xffffdf80);
-                text(c,"Saldo: "+robux+" Robux",w*.40f,h*.60f,19,Color.WHITE);
+                text(c,"Recompensa: +5 fichas",w*.34f,h*.51f,23,0xffffdf80);
+                text(c,"Saldo: "+tokens+" fichas",w*.40f,h*.60f,19,Color.WHITE);
                 text(c,"Abre el menú ☰ para continuar",w*.34f,h*.69f,16,0xffc4d5e8);return;
             }
             // HUD de partida
             panel(c,18,18,132,112,0xbb10233d);text(c,"☰",51,79,43,Color.WHITE);
-            text(c,game.getMode()==0?"NEXORA OBBY":"LAVA RUSH",w*.34f,40,21,Color.WHITE);
-            text(c,robux+" R$",w*.84f,38,18,0xffffdf80);
+            text(c,game.getMode()==0?"NEXUS OBBY":(game.getMode()==1?"LAVA RUSH":"NEXUS DRIVE"),w*.34f,40,21,Color.WHITE);
+            text(c,tokens+" F",w*.84f,38,18,0xffffdf80);
             text(c,"META  •  "+game.getProgress()+"%",w*.43f,58,14,0xff8cf5df);
             // Joystick
             float cx=w*.16f, cy=h*.77f, rad=Math.min(w,h)*.16f;
@@ -110,8 +107,9 @@ public class MainActivity extends Activity {
             float x=e.getX(index),y=e.getY(index);
             if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN){
                 if(screen==0&&action==MotionEvent.ACTION_DOWN){
-                    game.setMode(x<w*.5f?0:1);screen=1;rewardApplied=false;game.startGame();invalidate();return true;
+                    if(y>h*.78f){screen=5;invalidate();return true;}game.setMode(x<w*.35f?0:(x<w*.665f?1:2));screen=1;rewardApplied=false;game.startGame();invalidate();return true;
                 }
+                if(action==MotionEvent.ACTION_DOWN&&screen==5){if(y>h*.80f){screen=0;}else if(y>h*.28f&&y<h*.76f){int chosen=Math.max(0,Math.min(3,(int)((x/w-.035f)/.23f)));game.setSkin(chosen);}invalidate();return true;}
                 if(action==MotionEvent.ACTION_DOWN&&screen==2){
                     if(y>h*.25f&&y<h*.41f){screen=1;game.setPaused(false);}
                     else if(y>h*.42f&&y<h*.57f){game.regenerate();screen=1;game.setPaused(false);}
@@ -127,7 +125,7 @@ public class MainActivity extends Activity {
                     if(Math.hypot(x-cx,y-cy)<rad&&joystickPointerId==-1){
                         joystickHeld=true;joystickPointerId=e.getPointerId(index);updateJoy(x,y,cx,cy,rad);
                     } else if(Math.hypot(x-w*.86f,y-h*.77f)<rad*1.05f){
-                        game.jump();
+                        if(game.getMode()==2)game.accelerate();else game.jump();
                     }
                     invalidate();return true;
                 }
@@ -143,6 +141,7 @@ public class MainActivity extends Activity {
                 if(liftedId==joystickPointerId||action==MotionEvent.ACTION_CANCEL){
                     joystickHeld=false;joystickPointerId=-1;joyX=joyY=0;game.move(0,0);
                 }
+                if(game.getMode()==2&&(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP||action==MotionEvent.ACTION_CANCEL))game.stopAccelerate();
                 invalidate();return true;
             }
             return true;

@@ -27,6 +27,12 @@ static SceneObject scene_objects[MAX_SCENE_OBJECTS];
 static unsigned int scene_count = 0;
 static unsigned int selected_object = 0;
 
+/* ARMv6K data-memory barrier. Override devkitARM's ARMv7-only DMB helper. */
+void __sync_synchronize_dmb(void) {
+    unsigned int zero = 0;
+    __asm__ volatile ("mcr p15, 0, %0, c7, c10, 5" : : "r"(zero) : "memory");
+}
+
 static const char *genres[] = {
     "Car soccer", "Football", "Racing", "Platformer",
     "Adventure", "Puzzle", "Simulation", "Strategy"

@@ -106,7 +106,7 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
             draw(px-.36f,py-.28f,pz-.48f,.18f,.18f,.30f,0xff111827);draw(px+.36f,py-.28f,pz-.48f,.18f,.18f,.30f,0xff111827);draw(px-.36f,py-.28f,pz+.48f,.18f,.18f,.30f,0xff111827);draw(px+.36f,py-.28f,pz+.48f,.18f,.18f,.30f,0xff111827);
         } else {
             draw(0,-.92f,-18,22,.18f,60,0xff17243e);
-            for(int i=0;i<12;i++){float z=5-i*4.8f,x=(float)Math.sin(i*.82f)*1.7f;draw(x,-.28f,z,2.8f,.42f,3.0f,(i%2==0)?(gameMode==4?0xff16c7a5:0xff6c45c7):(gameMode==4?0xff2776db:0xff168eaa));draw(x,.02f,z-1.25f,2.8f,.06f,.12f,0xfff15bd5);if(i%3==1)draw(x,.18f,z,1.9f,.24f,.25f,0xffff4f86);}
+            for(int i=0;i<12;i++){float z=5-i*4.8f,x=gameMode==4?(float)Math.cos(i*1.15f)*1.75f:(float)Math.sin(i*.82f)*1.7f;draw(x,-.28f,z,2.8f,.42f,3.0f,(i%2==0)?(gameMode==4?0xff16c7a5:0xff6c45c7):(gameMode==4?0xff2776db:0xff168eaa));draw(x,.02f,z-1.25f,2.8f,.06f,.12f,0xfff15bd5);if(i%3==1)draw(x,.18f,z,1.9f,.24f,.25f,0xffff4f86);}
             draw(0,-.6f,-49,5,.5f,5,0xffffd65c);
         }
         // distant scenery
@@ -143,7 +143,7 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
         else if(gameMode==0){
             for(int i=2;i<10;i+=3){float z=1-i*4.6f,x=(float)Math.sin(i*1.18f)*1.5f;if(Math.abs(pz-z)<.43f&&Math.abs(px-x)<1.18f&&py<1.35f){die();return;}}
         } else if(gameMode==3){
-            for(int i=1;i<12;i+=3){float z=5-i*4.8f,x=(float)Math.sin(i*.82f)*1.7f;if(Math.abs(pz-z)<.48f&&Math.abs(px-x)<1.18f&&py<1.35f){die();return;}}
+            for(int i=1;i<12;i+=3){float z=5-i*4.8f,x=gameMode==4?(float)Math.cos(i*1.15f)*1.75f:(float)Math.sin(i*.82f)*1.7f;if(Math.abs(pz-z)<.48f&&Math.abs(px-x)<1.18f&&py<1.35f){die();return;}}
         } else {
             for(int i=2;i<11;i++){float z=5-i*4.5f;
                 if((i==2||i==4||i==7||i==9)&&Math.abs(pz-z)<.48f&&Math.abs(px)<2.0f&&py<1.10f){die();return;}
@@ -163,7 +163,7 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
     private boolean isSupported(){
         if(gameMode==2)return true;
         if(gameMode==1){for(int i=0;i<11;i++){float z=5-i*4.5f;if(Math.abs(pz-z)<=1.88f&&Math.abs(px)<=2.05f)return true;}return false;}
-        if(gameMode==3||gameMode==4){for(int i=0;i<12;i++){float z=5-i*4.8f,x=(float)Math.sin(i*.82f)*1.7f;if(Math.abs(pz-z)<=1.5f&&Math.abs(px-x)<=1.45f)return true;}return pz<=-48&&pz>=-51&&Math.abs(px)<=2.75f;}
+        if(gameMode==3||gameMode==4){for(int i=0;i<12;i++){float z=5-i*4.8f,x=gameMode==4?(float)Math.cos(i*1.15f)*1.75f:(float)Math.sin(i*.82f)*1.7f;if(Math.abs(pz-z)<=1.5f&&Math.abs(px-x)<=1.45f)return true;}return pz<=-48&&pz>=-51&&Math.abs(px)<=2.75f;}
         if(pz>=1.0f&&pz<=9.0f&&Math.abs(px)<=2.75f)return true;
         for(int i=0;i<10;i++){float z=1-i*4.6f,x=(float)Math.sin(i*1.18f)*1.5f;if(Math.abs(pz-z)<=1.56f&&Math.abs(px-x)<=1.38f)return true;}
         return pz<=-40.5f&&pz>=-45.5f&&Math.abs(px)<=2.75f;

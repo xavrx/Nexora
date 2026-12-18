@@ -37,3 +37,5 @@ jobs:
           retention-days: 30
 
 # Nexora naming correction
+
+# Rebuild after avatar, camera, and Neon Tower updates

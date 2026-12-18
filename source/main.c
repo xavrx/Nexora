@@ -58,6 +58,7 @@ static void editor_default_scene(void) {
     selected_object = 0;
 }
 static bool editor_save(void) {
+    if (scene_count == 0 || scene_count > MAX_SCENE_OBJECTS) return false;
     mkdir("sdmc:/3ds", 0777);
     mkdir("sdmc:/3ds/Nexora", 0777);
     FILE *file = fopen("sdmc:/3ds/Nexora/MyGame.nex", "wb");
@@ -65,39 +66,54 @@ static bool editor_save(void) {
     NexPackageHeader header = {NEXORA_PACKAGE_MAGIC, NEXORA_PACKAGE_VERSION, (uint16_t)scene_count};
     bool ok = fwrite(&header, sizeof(header), 1, file) == 1 &&
               fwrite(scene_objects, sizeof(SceneObject), scene_count, file) == scene_count;
-    fclose(file);
+    if (fclose(file) != 0) ok = false;
     return ok;
 }
 static bool editor_load(void) {
     FILE *file = fopen("sdmc:/3ds/Nexora/MyGame.nex", "rb");
     if (!file) return false;
     NexPackageHeader header = {0};
+    SceneObject parsed[MAX_SCENE_OBJECTS];
+    SceneObjectV1 legacy[MAX_SCENE_OBJECTS];
     bool ok = fread(&header, sizeof(header), 1, file) == 1 &&
               header.magic == NEXORA_PACKAGE_MAGIC &&
               (header.version == 1 || header.version == NEXORA_PACKAGE_VERSION) &&
               header.object_count > 0 && header.object_count <= MAX_SCENE_OBJECTS;
+    long expected_size = 0;
+    if (ok) {
+        size_t item_size = header.version == 1 ? sizeof(SceneObjectV1) : sizeof(SceneObject);
+        expected_size = (long)sizeof(NexPackageHeader) + (long)item_size * header.object_count;
+        ok = fseek(file, 0, SEEK_END) == 0 && ftell(file) == expected_size &&
+             fseek(file, (long)sizeof(NexPackageHeader), SEEK_SET) == 0;
+    }
     if (ok && header.version == 1) {
-        SceneObjectV1 legacy[MAX_SCENE_OBJECTS];
         ok = fread(legacy, sizeof(SceneObjectV1), header.object_count, file) == header.object_count;
-        if (ok) for (unsigned int i = 0; i < header.object_count; i++)
-            scene_objects[i] = (SceneObject){legacy[i].x, legacy[i].y, 0, (ObjectType)legacy[i].type};
+        if (ok) {
+            for (unsigned int i = 0; i < header.object_count; i++)
+                parsed[i] = (SceneObject){legacy[i].x, legacy[i].y, 0, (ObjectType)legacy[i].type};
+        }
     } else if (ok) {
-        ok = fread(scene_objects, sizeof(SceneObject), header.object_count, file) == header.object_count;
+        ok = fread(parsed, sizeof(SceneObject), header.object_count, file) == header.object_count;
     }
     fclose(file);
     if (ok) {
         for (unsigned int i = 0; i < header.object_count; i++) {
-            if (scene_objects[i].x < 1 || scene_objects[i].x > 38 ||
-                scene_objects[i].y < 1 || scene_objects[i].y > 12 ||
-                scene_objects[i].z < 0 || scene_objects[i].z > 12 ||
-                scene_objects[i].type < OBJ_PLAYER || scene_objects[i].type > OBJ_ENEMY) {
+            if (parsed[i].x < 1 || parsed[i].x > 38 ||
+                parsed[i].y < 1 || parsed[i].y > 12 ||
+                parsed[i].z < 0 || parsed[i].z > 12 ||
+                parsed[i].type < OBJ_PLAYER || parsed[i].type > OBJ_ENEMY) {
                 ok = false;
                 break;
             }
         }
     }
-    if (ok) { scene_count = header.object_count; selected_object = 0; }
-    else editor_default_scene();
+    if (ok) {
+        memcpy(scene_objects, parsed, sizeof(SceneObject) * header.object_count);
+        scene_count = header.object_count;
+        selected_object = 0;
+    } else {
+        editor_default_scene();
+    }
     return ok;
 }
 

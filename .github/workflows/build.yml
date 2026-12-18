@@ -142,11 +142,24 @@ jobs:
 
           print(f"Verified CIA + NCCH + ExeFS + .code; title ID={program_id:016X}; file={len(data)} bytes")
           PY
-      - name: Upload CIA
+      - name: Generate diagnostic ELF reports
+        run: |
+          set -eu
+          arm-none-eabi-readelf -h -A Nexora.elf > Nexora-elf-report.txt
+          arm-none-eabi-objdump -d -S Nexora.elf > Nexora-disassembly.txt
+          test -s Nexora.elf
+          test -s Nexora-elf-report.txt
+          test -s Nexora-disassembly.txt
+      - name: Upload CIA and ARM diagnostics
         uses: actions/upload-artifact@v4
         with:
-          name: Nexora-CIA
-          path: Nexora.cia
+          name: Nexora-CIA-and-ARM-diagnostics
+          path: |
+            Nexora.cia
+            Nexora.elf
+            Nexora.map
+            Nexora-elf-report.txt
+            Nexora-disassembly.txt
           if-no-files-found: error
       # Only explicit version tags create public test releases.
       - name: Publish GitHub Release

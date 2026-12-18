@@ -53,14 +53,14 @@ public class MainActivity extends Activity {
             if(screen==1&&game.isWon()){if(!rewardApplied){tokens+=5;wallet.edit().putInt("tokens",tokens).apply();rewardApplied=true;}screen=4;}
             if(screen==0){
                 fill(c,0xff101a32);c.drawRect(0,0,w,h,p);
-                fill(c,0xff1d3b59);for(int i=0;i<10;i++)c.drawCircle((i*193+40)%((int)w),h*.76f+(i%2)*35,74,p);
+                fill(c,0xff1d3b59);for(int i=0;i<10;i++)c.drawCircle((i*193+40)%((int)w),h*.58f+(i%2)*35,74,p);
                 text(c,"NEXORA",w*.07f,h*.14f,Math.min(76,w*.11f),Color.WHITE);
                 text(c,"TU PRÓXIMA AVENTURA EMPIEZA AQUÍ",w*.07f,h*.22f,22,0xff70f0d1);
-                panel(c,w*.035f,h*.29f,w*.225f,h*.76f,0xdd192d49);panel(c,w*.275f,h*.29f,w*.465f,h*.76f,0xdd38283f);panel(c,w*.515f,h*.29f,w*.705f,h*.76f,0xdd243b38);panel(c,w*.755f,h*.29f,w*.965f,h*.76f,0xdd34274d);
-                fill(c,0xff43d7b5);c.drawRoundRect(w*.075f,h*.36f,w*.185f,h*.53f,24,24,p);fill(c,0xffff7048);c.drawRoundRect(w*.315f,h*.36f,w*.425f,h*.53f,24,24,p);fill(c,0xff62a8ef);c.drawRoundRect(w*.555f,h*.36f,w*.665f,h*.53f,24,24,p);fill(c,0xffaa65dc);c.drawRoundRect(w*.795f,h*.36f,w*.905f,h*.53f,24,24,p);
-                text(c,"OBBY 3D",w*.075f,h*.62f,20,Color.WHITE);text(c,"LAVA RUSH",w*.305f,h*.62f,19,Color.WHITE);text(c,"NEXORA DRIVE",w*.535f,h*.62f,18,Color.WHITE);text(c,"SKY PARKOUR",w*.775f,h*.62f,18,Color.WHITE);
-                text(c,"Plataformas",w*.075f,h*.68f,14,0xffc3d6ed);text(c,"Carrera",w*.305f,h*.68f,14,0xffffd2bd);text(c,"Conducción",w*.535f,h*.68f,14,0xffc8e4ff);text(c,"Ciudad aérea",w*.775f,h*.68f,14,0xffe4c9ff);
-                panel(c,w*.34f,h*.70f,w*.66f,h*.77f,0xdd153e54);text(c,"NEON TOWER",w*.405f,h*.735f,19,Color.WHITE);text(c,"Torre de obstáculos",w*.385f,h*.765f,14,0xff8cf5df);
+                panel(c,w*.035f,h*.25f,w*.225f,h*.58f,0xdd192d49);panel(c,w*.275f,h*.25f,w*.465f,h*.58f,0xdd38283f);panel(c,w*.515f,h*.25f,w*.705f,h*.58f,0xdd243b38);panel(c,w*.755f,h*.25f,w*.965f,h*.58f,0xdd34274d);
+                fill(c,0xff43d7b5);c.drawRoundRect(w*.075f,h*.30f,w*.185f,h*.43f,24,24,p);fill(c,0xffff7048);c.drawRoundRect(w*.315f,h*.30f,w*.425f,h*.43f,24,24,p);fill(c,0xff62a8ef);c.drawRoundRect(w*.555f,h*.30f,w*.665f,h*.43f,24,24,p);fill(c,0xffaa65dc);c.drawRoundRect(w*.795f,h*.30f,w*.905f,h*.43f,24,24,p);
+                text(c,"OBBY 3D",w*.075f,h*.49f,20,Color.WHITE);text(c,"LAVA RUSH",w*.305f,h*.49f,19,Color.WHITE);text(c,"NEXORA DRIVE",w*.535f,h*.49f,18,Color.WHITE);text(c,"SKY PARKOUR",w*.775f,h*.49f,18,Color.WHITE);
+                text(c,"Plataformas",w*.075f,h*.54f,14,0xffc3d6ed);text(c,"Carrera",w*.305f,h*.54f,14,0xffffd2bd);text(c,"Conducción",w*.535f,h*.54f,14,0xffc8e4ff);text(c,"Ciudad aérea",w*.775f,h*.54f,14,0xffe4c9ff);
+                panel(c,w*.34f,h*.60f,w*.66f,h*.72f,0xdd153e54);text(c,"NEON TOWER",w*.405f,h*.65f,19,Color.WHITE);text(c,"Torre de obstáculos",w*.385f,h*.69f,14,0xff8cf5df);
                 button(c,"PERSONALIZAR PERSONAJE",w*.31f,h*.80f,w*.69f,h*.90f);text(c,"NEXUS: "+tokens,w*.06f,h*.95f,18,0xffffdf80);
                 return;
             }
@@ -73,7 +73,7 @@ public class MainActivity extends Activity {
                     panel(c,w*.29f,h*.32f,w*.71f,h*.49f,0xff24445c);
                     text(c,"●  TÚ  ·  JUGADOR 1",w*.34f,h*.405f,25,0xff8cf5df);
                     text(c,"1 jugador en esta partida",w*.34f,h*.46f,19,0xffc4d5e8);
-                    button(c,"VOLVER",w*.34f,h*.68f,w*.66f,h*.82f);
+                    button(c,"VOLVER",w*.34f,h*.54f,w*.66f,h*.82f);
                 } else {
                     button(c,"REANUDAR",w*.31f,h*.27f,w*.69f,h*.39f);
                     button(c,"REGENERAR",w*.31f,h*.43f,w*.69f,h*.55f);
@@ -112,7 +112,7 @@ public class MainActivity extends Activity {
             float x=e.getX(index),y=e.getY(index);
             if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN){
                 if(screen==0&&action==MotionEvent.ACTION_DOWN){
-                    if(y>h*.77f){screen=5;invalidate();return true;}int mode=(y>h*.69f&&y<h*.79f)?4:(x<w*.255f?0:(x<w*.495f?1:(x<w*.735f?2:3)));game.setMode(mode);screen=1;rewardApplied=false;game.startGame();invalidate();return true;
+                    if(y>h*.77f){screen=5;invalidate();return true;}int mode=(y>h*.59f&&y<h*.74f)?4:(x<w*.255f?0:(x<w*.495f?1:(x<w*.735f?2:3)));game.setMode(mode);screen=1;rewardApplied=false;game.startGame();invalidate();return true;
                 }
                 if(action==MotionEvent.ACTION_DOWN&&screen==5){if(y>h*.84f){screen=0;}else{int row=Math.max(0,Math.min(3,(int)((y/h-.235f)/.135f)));int chosen=Math.max(0,Math.min(4,(int)((x/w-.315f)/.115f)));if(row==0){selectedSkin=Math.min(3,chosen);wallet.edit().putInt("skin",selectedSkin).apply();game.setSkin(selectedSkin);}else if(row==1){selectedHair=chosen;wallet.edit().putInt("hair",chosen).apply();game.setHair(chosen);}else if(row==2){selectedPants=chosen;wallet.edit().putInt("pants",chosen).apply();game.setPants(chosen);}else{selectedShoes=chosen;wallet.edit().putInt("shoes",chosen).apply();game.setShoes(chosen);}}invalidate();return true;}
                 if(action==MotionEvent.ACTION_DOWN&&screen==2){

@@ -35,7 +35,7 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
     public void jump(){if(!paused&&!dead&&isSupported()&&py<=.68f)vy=7.2f;}
     public void setPaused(boolean v){paused=v;move(0,0);}
     public void startGame(){started=true;paused=false;dead=false;won=false;progress=0;resetPosition();}
-    public void regenerate(){dead=false;px=0;py=.60f;pz=Math.max(-34,5-progress*.48f);vy=0;paused=false;}
+    public void regenerate(){dead=false;respawnAtCheckpoint();paused=false;}
     private void resetPosition(){px=0;py=.60f;pz=5;vy=0;}
     public int getProgress(){return progress;}
     public boolean isDead(){return dead;}
@@ -83,7 +83,7 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
         for(int i=0;i<12;i++){float z=-i*7f-4;draw(-6.2f,1.1f,z,2.0f,2.2f,2.0f,0xff397b68);draw(6.2f,1.6f,z,2.3f,3.2f,2.3f,0xff397b68);draw(-8.0f,2.2f,z-2,2.8f,4.4f,2.8f,0xff5b9b80);draw(8.0f,2.4f,z-2,3.0f,4.8f,3.0f,0xff5b9b80);}
     }
     private void update(float dt){
-        if(dead){if(System.currentTimeMillis()-deadAt>850){dead=false;px=0;py=.60f;pz=Math.max(-34,5-progress*.48f);vy=0;}return;}
+        if(dead){if(System.currentTimeMillis()-deadAt>850){dead=false;respawnAtCheckpoint();}return;}
         px+=moveX*4.0f*dt;pz+=moveY*4.4f*dt;
         px=Math.max(-2.8f,Math.min(2.8f,px));
         vy-=18f*dt;py+=vy*dt;
@@ -94,7 +94,7 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
         if(pz<-39){won=true;paused=true;move(0,0);}
         if(dead&&System.currentTimeMillis()-deadAt>850){dead=false;px=0;py=.60f;pz=Math.max(-34,5-progress*.48f);vy=0;}
     }
-    private boolean isSupported(){ if(pz>=1.0f&&pz<=9.0f&&Math.abs(px)<=2.75f)return true; for(int i=0;i<10;i++){float z=1-i*4.6f,x=(float)Math.sin(i*1.18f)*1.5f;if(Math.abs(pz-z)<=1.72f&&Math.abs(px-x)<=1.55f)return true;} return pz<=-40.5f&&pz>=-45.5f&&Math.abs(px)<=2.75f;}
+    private void respawnAtCheckpoint(){int idx=Math.max(0,Math.min(9,Math.round((1f-(5-progress*.48f))/4.6f)));float center=(float)Math.sin(idx*1.18f)*1.5f;px=center+((idx==2||idx==5||idx==8)?1.12f:0f);py=.60f;pz=1-idx*4.6f;vy=0;}\n    private boolean isSupported(){ if(pz>=1.0f&&pz<=9.0f&&Math.abs(px)<=2.75f)return true; for(int i=0;i<10;i++){float z=1-i*4.6f,x=(float)Math.sin(i*1.18f)*1.5f;if(Math.abs(pz-z)<=1.72f&&Math.abs(px-x)<=1.55f)return true;} return pz<=-40.5f&&pz>=-45.5f&&Math.abs(px)<=2.75f;}
     private void die(){dead=true;deadAt=System.currentTimeMillis();move(0,0);}
     private void draw(float x,float y,float z,float sx,float sy,float sz,int color){
         Matrix.setIdentityM(model,0);Matrix.translateM(model,0,x,y,z);Matrix.scaleM(model,0,sx,sy,sz);Matrix.multiplyMM(mvp,0,vp,0,model,0);

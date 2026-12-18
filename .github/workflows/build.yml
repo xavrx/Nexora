@@ -60,10 +60,23 @@ jobs:
       - name: Verify executable architecture
         run: |
           set -eu
-          test -s Nexora.elf
-          arm-none-eabi-readelf -h -A Nexora.elf | tee Nexora-elf-report.txt
-          arm-none-eabi-objdump -f Nexora.elf
-          grep -q "Machine:.*ARM" Nexora-elf-report.txt
+          python3 - <<'PY'
+          import pathlib
+          import struct
+
+          elf = pathlib.Path("Nexora.elf").read_bytes()
+          if len(elf) < 52 or elf[:4] != b"\\x7fELF":
+              raise SystemExit("Executable is not a valid ELF file")
+          if elf[4] != 1 or elf[5] != 1:
+              raise SystemExit("Expected a 32-bit little-endian ARM ELF")
+          machine = struct.unpack_from("<H", elf, 18)[0]
+          flags = struct.unpack_from("<I", elf, 36)[0]
+          if machine != 40:
+              raise SystemExit(f"Unexpected ELF machine type: {machine}")
+          if not (flags & 0x400):
+              raise SystemExit(f"ELF is missing the ARM hard-float ABI flag: 0x{flags:X}")
+          print(f"Verified ARM ELF (EM_ARM), EABI flags=0x{flags:X}")
+          PY
       - name: Generate icon and banner
         run: |
           python3 .github/scripts/generate_assets.py

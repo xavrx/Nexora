@@ -42,6 +42,7 @@ public class MainActivity extends Activity {
         private boolean cameraGesture;
         private boolean rewardApplied;
         private boolean sprintToggle;
+        private boolean cameraLocked;
         private final android.content.SharedPreferences wallet;
         HudView(Activity c, Game3DView g) { super(c); game=g; wallet=c.getSharedPreferences("nexus_wallet",android.content.Context.MODE_PRIVATE); tokens=wallet.getInt("tokens",0); selectedSkin=wallet.getInt("skin",0); selectedHair=wallet.getInt("hair",0);selectedPants=wallet.getInt("pants",0);selectedShoes=wallet.getInt("shoes",0);game.setSkin(selectedSkin);game.setHair(selectedHair);game.setPants(selectedPants);game.setShoes(selectedShoes); setLayerType(View.LAYER_TYPE_SOFTWARE,null); }
 
@@ -93,7 +94,7 @@ public class MainActivity extends Activity {
             // HUD de partida
             panel(c,18,18,132,112,0xbb10233d);text(c,"☰",51,79,43,Color.WHITE);
             text(c,new String[]{"NEXORA OBBY","LAVA RUSH","NEXORA DRIVE","SKY PARKOUR","NEON TOWER","CRYSTAL HUNT"}[game.getMode()],w*.34f,40,21,Color.WHITE);
-            text(c,tokens+" NEXUS",w*.84f,38,18,0xffffdf80);button(c,game.isCameraLocked()?"CÁMARA BLOQUEADA":"BLOQ. CÁMARA",w*.77f,h*.105f,w*.97f,h*.17f);
+            text(c,tokens+" NEXUS",w*.84f,38,18,0xffffdf80);button(c,cameraLocked?"CÁMARA BLOQUEADA":"BLOQ. CÁMARA",w*.77f,h*.105f,w*.97f,h*.17f);
             text(c,"META  •  "+game.getProgress()+"%",w*.43f,58,14,0xff8cf5df);if(game.getMode()==5)text(c,"CRISTALES: "+game.getCrystalCount(),w*.68f,58,14,0xff9dfff0);
             // Joystick
             float cx=w*.16f, cy=h*.77f, rad=Math.min(w,h)*.16f;
@@ -126,7 +127,7 @@ public class MainActivity extends Activity {
                 if(action==MotionEvent.ACTION_DOWN&&screen==3){screen=2;invalidate();return true;}
                 if(action==MotionEvent.ACTION_DOWN&&screen==4){if(x<150&&y<125){screen=2;game.setPaused(true);}invalidate();return true;}
                 if(action==MotionEvent.ACTION_DOWN&&x<150&&y<125){screen=2;game.setPaused(true);invalidate();return true;}
-                if(screen==1&&y>h*.095f&&y<h*.19f&&x>w*.75f){game.toggleCameraLock();invalidate();return true;}
+                if(screen==1&&y>h*.095f&&y<h*.19f&&x>w*.75f){cameraLocked=!cameraLocked;invalidate();return true;}
                 if(screen==1){
                     lastCameraX=x;lastCameraY=y;lastPinchDistance=-1;cameraGesture=false;
                     float cx=w*.16f,cy=h*.77f,rad=Math.min(w,h)*.19f;
@@ -140,7 +141,7 @@ public class MainActivity extends Activity {
                 return true;
             }
             if(action==MotionEvent.ACTION_MOVE&&screen==1&&!joystickHeld){
-                if(game.isCameraLocked()){lastCameraX=e.getX();lastCameraY=e.getY();return true;}
+                if(cameraLocked){lastCameraX=e.getX();lastCameraY=e.getY();return true;}
                 if(e.getPointerCount()>=2){float dx=e.getX(0)-e.getX(1),dy=e.getY(0)-e.getY(1);float dist=(float)Math.hypot(dx,dy);if(lastPinchDistance>0)game.zoomCamera((lastPinchDistance-dist)*.012f);lastPinchDistance=dist;cameraGesture=true;}
                 else {float dx=e.getX()-lastCameraX,dy=e.getY()-lastCameraY;game.rotateCamera(dx*.0025f,-dy*.0025f);lastCameraX=e.getX();lastCameraY=e.getY();cameraGesture=true;}invalidate();return true;}
             if(action==MotionEvent.ACTION_MOVE&&joystickHeld){

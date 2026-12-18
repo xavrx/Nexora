@@ -151,6 +151,8 @@ jobs:
           test -s Nexora.elf
           test -s Nexora-elf-report.txt
           test -s Nexora-disassembly.txt
+          grep -Eq 'Tag_CPU_arch: v6' Nexora-elf-report.txt
+          ! grep -Eq 'Tag_CPU_arch: v7|Tag_THUMB_ISA_use: Thumb-2' Nexora-elf-report.txt
       - name: Upload CIA and ARM diagnostics
         uses: actions/upload-artifact@v4
         with:

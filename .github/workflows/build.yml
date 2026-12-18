@@ -80,6 +80,18 @@ jobs:
               raise SystemExit(f"ELF is missing the ARM hard-float ABI flag: 0x{flags:X}")
           print(f"Verified ARM ELF (EM_ARM), EABI flags=0x{flags:X}")
           PY
+          arm-none-eabi-readelf -A Nexora.elf > Nexora-final-attributes.txt
+          grep -q 'Tag_CPU_arch: v6K' Nexora-final-attributes.txt
+          grep -q 'Tag_THUMB_ISA_use: Thumb-1' Nexora-final-attributes.txt
+          if arm-none-eabi-objdump -d Nexora.elf | grep -Eiq '[[:space:]]dmb([.[:space:]]|$)'; then
+            echo "ARMv7 DMB instruction detected in final executable"
+            exit 1
+          fi
+          arm-none-eabi-objdump -d Nexora.elf | grep -Eiq 'mcr[[:space:]]+15, 0, .*cr7, cr10, \{5\}' || {
+            echo "Expected ARMv6K CP15 barrier was not found"
+            exit 1
+          }
+          echo "Strict ARMv6K / Thumb-1 and barrier checks passed"
       - name: Generate icon and banner
         run: |
           python3 .github/scripts/generate_assets.py

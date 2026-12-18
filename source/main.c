@@ -446,8 +446,8 @@ int main(void) {
             printf("\x1b[21;1H+---------------------------------------+");
             if (page == PAGE_EDITOR) {
                 printf("\x1b[22;1HSelected: %s  Depth Z:%d", object_name(scene_objects[selected_object].type), scene_objects[selected_object].z);
-                printf("\x1b[23;1HD-pad XY | ZL/ZR Depth | R Next | Y Type");
-                printf("\x1b[24;1HA Add | X Delete | L Save | START Play | B Back");
+                printf("\x1b[23;1H%.42s", editor_status);
+                printf("\x1b[24;1HArrows move | R next | A add | X delete | L save | SELECT load");
             } else {
                 printf("\x1b[22;1HScore: %u  %s", game_score, game_over ? "GAME OVER" : "Circle Pad move / A jump");
                 printf("\x1b[23;1H[B] Return to editor");

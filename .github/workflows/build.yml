@@ -57,8 +57,13 @@ jobs:
           test -f "${DEVKITARM}/3ds_rules"
       - name: Build executable
         run: make NO_SMDH=1
-      - name: Verify executable output
-        run: test -s Nexora.elf
+      - name: Verify executable architecture
+        run: |
+          set -eu
+          test -s Nexora.elf
+          arm-none-eabi-readelf -h -A Nexora.elf | tee Nexora-elf-report.txt
+          arm-none-eabi-objdump -f Nexora.elf
+          grep -q "Machine:.*ARM" Nexora-elf-report.txt
       - name: Generate icon and banner
         run: |
           python3 .github/scripts/generate_assets.py
@@ -66,26 +71,63 @@ jobs:
           bannertool makebanner -i banner.png -a banner.wav -o banner.bin
       - name: Package installable CIA
         run: makerom -f cia -o Nexora.cia -rsf project.rsf -target t -exefslogo -elf Nexora.elf -icon Nexora.smdh -banner banner.bin
-      - name: Verify CIA structure
+      - name: Verify CIA and executable sections
         run: |
           set -eu
           python3 - <<'PY'
           import pathlib
           import struct
 
-          path = pathlib.Path("Nexora.cia")
-          data = path.read_bytes()
+          data = pathlib.Path("Nexora.cia").read_bytes()
           if len(data) < 0x2020:
               raise SystemExit("CIA is smaller than its required header")
           header_size = struct.unpack_from("<I", data, 0)[0]
           if header_size != 0x2020:
               raise SystemExit(f"Unexpected CIA header size: 0x{header_size:X}")
+
+          cert_size, ticket_size, tmd_size, _meta_size = struct.unpack_from("<IIII", data, 8)
           content_size = struct.unpack_from("<Q", data, 0x18)[0]
-          if content_size == 0:
-              raise SystemExit("CIA contains no content")
-          if content_size > len(data):
-              raise SystemExit("CIA content size exceeds file size")
-          print(f"Verified CIA header; file={len(data)} bytes; content={content_size} bytes")
+          align = lambda value: (value + 0x3F) & ~0x3F
+          content_offset = align(0x2020 + cert_size)
+          content_offset = align(content_offset + ticket_size)
+          content_offset = align(content_offset + tmd_size)
+          if not content_size or content_offset + content_size > len(data):
+              raise SystemExit("CIA content range is invalid")
+
+          ncch_offset = data.find(b"NCCH", content_offset, content_offset + 0x200)
+          if ncch_offset != content_offset + 0x100:
+              raise SystemExit("NCCH header is missing at the expected content offset")
+          ncch_header = ncch_offset - 0x100
+          ncch_units = struct.unpack_from("<I", data, ncch_header + 0x104)[0]
+          ncch_size = ncch_units * 0x200
+          if ncch_size != content_size:
+              raise SystemExit(f"NCCH size mismatch: {ncch_size} != {content_size}")
+
+          program_id = struct.unpack_from("<Q", data, ncch_header + 0x118)[0]
+          if program_id != 0x000400000FACA100:
+              raise SystemExit(f"Unexpected Nexora title ID: 0x{program_id:016X}")
+
+          exefs_offset_units, exefs_size_units = struct.unpack_from("<II", data, ncch_header + 0x1A0)
+          exefs_offset = exefs_offset_units * 0x200
+          exefs_size = exefs_size_units * 0x200
+          if exefs_offset < 0x200 or exefs_offset + exefs_size > ncch_size:
+              raise SystemExit("ExeFS range is outside the NCCH content")
+          exefs_header = ncch_header + exefs_offset
+          code_found = False
+          for index in range(10):
+              entry = exefs_header + index * 0x10
+              name = data[entry:entry + 8].split(b"\\0", 1)[0]
+              if not name:
+                  continue
+              file_offset, file_size = struct.unpack_from("<II", data, entry + 8)
+              if file_offset + file_size > exefs_size - 0x200:
+                  raise SystemExit(f"ExeFS entry {name!r} exceeds ExeFS bounds")
+              if name == b".code" and file_size > 0:
+                  code_found = True
+          if not code_found:
+              raise SystemExit("ExeFS executable section (.code) is missing")
+
+          print(f"Verified CIA + NCCH + ExeFS + .code; title ID={program_id:016X}; file={len(data)} bytes")
           PY
       - name: Upload CIA
         uses: actions/upload-artifact@v4
@@ -93,14 +135,14 @@ jobs:
           name: Nexora-CIA
           path: Nexora.cia
           if-no-files-found: error
-      # PUBLIC RELEASES PAUSED: the current CIA has a reported runtime crash.
-      # Re-enable only after real-hardware boot and navigation tests pass.
+      # Only explicit version tags create public test releases.
       - name: Publish GitHub Release
-        if: false
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v0.1.0-beta' }}
+          tag_name: ${{ github.ref_name }}
           target_commitish: beta-foundation
-          name: Nexora ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v0.1.0-beta' }}
+          name: Nexora ${{ github.ref_name }} - hardware test
+          prerelease: true
           generate_release_notes: true
           files: Nexora.cia

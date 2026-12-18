@@ -53,7 +53,7 @@ static bool obby_start(void *memory, uint32_t size) {
 
 static void obby_update(void *memory, const NexoraGameInput *input) {
     NexoraObbyState *s = (NexoraObbyState *)memory;
-    int next_x, next_y, old_y, i;
+    int next_y, i;
     if (!s || !input || s->finished) return;
     ++s->ticks;
 
@@ -68,12 +68,14 @@ static void obby_update(void *memory, const NexoraGameInput *input) {
     }
 
     if (s->velocity_y < 4) s->velocity_y += OBY_GRAVITY;
-    old_y = s->player_y;
     next_y = s->player_y + (s->velocity_y < 0 ? -1 : (s->velocity_y > 0 ? 1 : 0));
     s->grounded = false;
 
-    if (s->velocity_y >= 0 && is_platform(s->player_x, next_y + 1)) {
-        s->player_y = (int16_t)(next_y);
+    if (s->velocity_y >= 0 && is_platform(s->player_x, s->player_y + 1)) {
+        s->velocity_y = 0;
+        s->grounded = true;
+    } else if (s->velocity_y >= 0 && is_platform(s->player_x, next_y + 1)) {
+        s->player_y = (int16_t)next_y;
         s->velocity_y = 0;
         s->grounded = true;
     } else {
@@ -92,12 +94,11 @@ static void obby_update(void *memory, const NexoraGameInput *input) {
         s->collected |= (uint16_t)(1u << i);
 
     if (s->player_x >= 28 && s->player_y <= 10) s->finished = true;
-    (void)old_y;
 }
 
 static void obby_draw(const void *memory, const NexoraGameRenderer *r) {
     const NexoraObbyState *s = (const NexoraObbyState *)memory;
-    int x, y, i;
+    int i;
     if (!s || !r) return;
     if (r->clear) r->clear(r->user);
 
@@ -117,8 +118,6 @@ static void obby_draw(const void *memory, const NexoraGameRenderer *r) {
         r->text(r->user, 0, 1, "D-pad move | A jump | B exit");
         r->text(r->user, 0, 13, s->finished ? "COURSE COMPLETE!" : "Collect coins and reach G");
     }
-    (void)x;
-    (void)y;
 }
 
 static void obby_stop(void *memory) {

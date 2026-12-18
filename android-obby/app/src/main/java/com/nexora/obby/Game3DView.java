@@ -42,6 +42,7 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
     public void regenerate(){dead=false;jumpQueued=false;respawnAtCheckpoint();paused=false;}
     private void resetPosition(){px=0;py=.60f;pz=5;vy=0;}
     public int getProgress(){return progress;}
+    public int getMode(){return gameMode;}
     public boolean isDead(){return dead;}
     public boolean isWon(){return won;}
 

@@ -167,6 +167,25 @@ jobs:
             echo "===== $path =====" >> Nexora-runtime-attributes.txt
             if test -f "$path"; then arm-none-eabi-readelf -A "$path" >> Nexora-runtime-attributes.txt; else echo "NOT FOUND" >> Nexora-runtime-attributes.txt; fi
           done
+          MULTIDIR=$(arm-none-eabi-gcc -march=armv6k -mfloat-abi=hard -print-multi-directory)
+          MULTILIB_GCC="${DEVKITARM}/lib/gcc/arm-none-eabi/$(arm-none-eabi-gcc -dumpversion)/${MULTIDIR}/libgcc.a"
+          echo "===== Exact selected multilib libgcc: ${MULTILIB_GCC} ====="
+          test -f "${MULTILIB_GCC}"
+          arm-none-eabi-nm -A "${MULTILIB_GCC}" | grep -E '__sync_synchronize_dmb|__sync_synchronize' > Nexora-libgcc-sync-symbols.txt || true
+          : > Nexora-libgcc-sync-members.txt
+          for member in _sync_dmb.o _sync_cp15dmb.o _sync_synchronize.o; do
+            echo "===== ${member} =====" >> Nexora-libgcc-sync-members.txt
+            arm-none-eabi-ar p "${MULTILIB_GCC}" "${member}" > "/tmp/${member}"
+            if test -s "/tmp/${member}"; then
+              arm-none-eabi-readelf -h -A "/tmp/${member}" >> Nexora-libgcc-sync-members.txt
+              arm-none-eabi-nm -a "/tmp/${member}" >> Nexora-libgcc-sync-members.txt
+              arm-none-eabi-objdump -d "/tmp/${member}" >> Nexora-libgcc-sync-members.txt
+            else
+              echo "MEMBER NOT FOUND" >> Nexora-libgcc-sync-members.txt
+            fi
+          done
+          cat Nexora-libgcc-sync-symbols.txt
+          cat Nexora-libgcc-sync-members.txt
           test -s Nexora.elf
           test -s Nexora-elf-report.txt
           test -s Nexora-disassembly.txt

@@ -452,21 +452,21 @@ int main(void) {
             }
         } else if (page == PAGE_CREATOR) {
             printf("\x1b[5;1HCreate a game submission (local preview)");
-            printf("\x1b[7;1HDraft title: My Nexora Game");
+            printf("\x1b[7;1HDraft title: %.32s", draft_title);
             printf("\x1b[9;1HChoose a genre with LEFT / RIGHT:");
             printf("\x1b[11;1H< %s >", genres[selected_genre]);
             printf("\x1b[14;1HGenre does not determine approval.");
-            printf("\x1b[16;1H[A] Run local submission preview");
+            printf("\x1b[16;1H[Y] Edit title  [A] Validate draft");
             printf("\x1b[17;1H[X] Open editable 2D Scene Editor");
             printf("\x1b[18;1H[B] Back to Home");
             printf("\x1b[21;1H[R] Creator Studio is user-made content.");
         } else if (page == PAGE_REVIEW) {
-            printf("\x1b[5;1HSubmission: My Nexora Game");
+            printf("\x1b[5;1HSubmission: %.32s", draft_title);
             printf("\x1b[7;1HGenre: %s", genres[selected_genre]);
             printf("\x1b[9;1HLocal preview checks:");
-            printf("\x1b[11;1H[OK] Draft metadata present");
-            printf("\x1b[12;1H[OK] Genre accepted neutrally");
-            printf("\x1b[13;1H[OK] Demo package state");
+            printf("\x1b[11;1H%s Draft metadata", draft_title[0] ? "[OK]" : "[FAIL]");
+            printf("\x1b[12;1H[OK] Genre selected: %s", genres[selected_genre]);
+            printf("\x1b[13;1H%s Local scene package saved", local_checks_passed ? "[OK]" : "[FAIL]");
             printf("\x1b[16;1HPREVIEW RESULT: %s", local_checks_passed ? "READY FOR SERVER REVIEW" : "NOT CHECKED");
             printf("\x1b[19;1HThis is NOT the online moderation bot.");
             printf("\x1b[21;1H[A] Edit draft    [B] Home");

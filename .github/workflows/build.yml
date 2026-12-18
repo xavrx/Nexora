@@ -57,7 +57,7 @@ jobs:
           test -f "${DEVKITARM}/3ds_rules"
       - name: Build executable
         run: |
-          set -euo pipefail
+          set -eu
           make clean
           make NO_SMDH=1 V=1 2>&1 | tee Nexora-build.log
       - name: Verify executable architecture

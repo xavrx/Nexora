@@ -33,6 +33,7 @@ public class MainActivity extends Activity {
         private int screen = 0; // 0 menu, 1 game, 2 pause, 3 players, 4 won
         private float joyX, joyY;
         private boolean joystickHeld;
+        private int joystickPointerId=-1;
         private long lastTap;
         private int robux;
         private boolean rewardApplied;
@@ -49,69 +50,101 @@ public class MainActivity extends Activity {
             if(screen==1&&game.isWon()){if(!rewardApplied){robux+=5;wallet.edit().putInt("robux",robux).apply();rewardApplied=true;}screen=4;}
             if(screen==0){
                 fill(c,0xff101a32);c.drawRect(0,0,w,h,p);
-                fill(c,0xff1d3b59);for(int i=0;i<8;i++)c.drawCircle((i*193+40)%((int)w),h*.72f+(i%2)*35,70,p);
-                text(c,"NEXORA",w*.08f,h*.22f,Math.min(76,w*.11f),Color.WHITE);
-                text(c,"OBBY 3D",w*.09f,h*.31f,30,0xff70f0d1);
-                panel(c,w*.56f,h*.25f,w*.92f,h*.77f,0xdd192d49);
-                fill(c,0xff43d7b5);c.drawRoundRect(w*.64f,h*.34f,w*.84f,h*.65f,24,24,p);
-                fill(c,0xfff5d36a);c.drawCircle(w*.74f,h*.31f,24,p);
-                text(c,"TU SALDO: "+robux+" R$",w*.62f,h*.64f,17,0xffffdf80);
-                button(c,"JUGAR",w*.62f,h*.68f,w*.86f,h*.80f);
-                text(c,"1 EXPERIENCIA  •  PARKOUR",w*.08f,h*.84f,18,0xffc3d6ed);
+                fill(c,0xff1d3b59);for(int i=0;i<10;i++)c.drawCircle((i*193+40)%((int)w),h*.76f+(i%2)*35,74,p);
+                text(c,"NEXORA",w*.08f,h*.18f,Math.min(76,w*.11f),Color.WHITE);
+                text(c,"ELIGE TU EXPERIENCIA",w*.08f,h*.29f,24,0xff70f0d1);
+                panel(c,w*.08f,h*.36f,w*.47f,h*.80f,0xdd192d49);
+                panel(c,w*.53f,h*.36f,w*.92f,h*.80f,0xdd38283f);
+                fill(c,0xff43d7b5);c.drawRoundRect(w*.15f,h*.43f,w*.40f,h*.62f,24,24,p);
+                fill(c,0xffff7048);c.drawRoundRect(w*.60f,h*.43f,w*.85f,h*.62f,24,24,p);
+                text(c,"OBBY 3D",w*.19f,h*.69f,24,Color.WHITE);
+                text(c,"LAVA RUSH",w*.59f,h*.69f,24,Color.WHITE);
+                text(c,"Saltos y plataformas",w*.14f,h*.74f,15,0xffc3d6ed);
+                text(c,"Corre sobre la lava",w*.59f,h*.74f,15,0xffffd2bd);
+                text(c,"SALDO: "+robux+" ROBUX",w*.08f,h*.91f,20,0xffffdf80);
                 return;
             }
             if(screen==2 || screen==3){
                 fill(c,0x9906111f);c.drawRect(0,0,w,h,p);
-                panel(c,w*.29f,h*.12f,w*.71f,h*.88f,0xff172943);
-                text(c,screen==3?"JUGADORES":"MENÚ",w*.38f,h*.23f,32,Color.WHITE);
-                if(screen==3){text(c,"●  Tú  (Jugador 1)",w*.36f,h*.42f,23,0xff8cf5df);text(c,"Solo hay 1 jugador en esta partida.",w*.36f,h*.51f,16,0xffc4d5e8);button(c,"VOLVER",w*.39f,h*.68f,w*.61f,h*.79f);}
-                else {button(c,"REANUDAR",w*.37f,h*.30f,w*.63f,h*.41f);button(c,"REGENERAR",w*.37f,h*.45f,w*.63f,h*.56f);button(c,"JUGADORES",w*.37f,h*.60f,w*.63f,h*.71f);button(c,"SALIR AL MENÚ",w*.37f,h*.75f,w*.63f,h*.86f);}
+                panel(c,w*.20f,h*.08f,w*.80f,h*.92f,0xff172943);
+                text(c,screen==3?"JUGADORES":"MENÚ",w*.35f,h*.20f,40,Color.WHITE);
+                if(screen==3){
+                    panel(c,w*.29f,h*.32f,w*.71f,h*.49f,0xff24445c);
+                    text(c,"●  TÚ  ·  JUGADOR 1",w*.34f,h*.405f,25,0xff8cf5df);
+                    text(c,"1 jugador en esta partida",w*.34f,h*.46f,19,0xffc4d5e8);
+                    button(c,"VOLVER",w*.34f,h*.68f,w*.66f,h*.82f);
+                } else {
+                    button(c,"REANUDAR",w*.31f,h*.27f,w*.69f,h*.39f);
+                    button(c,"REGENERAR",w*.31f,h*.43f,w*.69f,h*.55f);
+                    button(c,"JUGADORES",w*.31f,h*.59f,w*.69f,h*.71f);
+                    button(c,"SALIR AL MENÚ",w*.31f,h*.75f,w*.69f,h*.87f);
+                }
                 return;
             }
             if(screen==4){
-                fill(c,0x9906111f);c.drawRect(0,0,w,h,p);panel(c,w*.28f,h*.28f,w*.72f,h*.72f,0xff172943);panel(c,18,18,94,78,0xbb10233d);text(c,"☰",43,59,31,Color.WHITE);
+                fill(c,0x9906111f);c.drawRect(0,0,w,h,p);panel(c,w*.28f,h*.28f,w*.72f,h*.72f,0xff172943);panel(c,18,18,132,112,0xbb10233d);text(c,"☰",51,79,43,Color.WHITE);
                 text(c,"¡HAS GANADO!",w*.36f,h*.40f,34,0xff8cf5df);
                 text(c,"Tu recompensa: +5 Robux",w*.34f,h*.51f,23,0xffffdf80);
                 text(c,"Saldo: "+robux+" Robux",w*.40f,h*.60f,19,Color.WHITE);
                 text(c,"Abre el menú ☰ para continuar",w*.34f,h*.69f,16,0xffc4d5e8);return;
             }
             // HUD de partida
-            panel(c,18,18,94,78,0xbb10233d);text(c,"☰",43,59,31,Color.WHITE);
-            text(c,"NEXORA OBBY",w*.38f,35,17,Color.WHITE);
+            panel(c,18,18,132,112,0xbb10233d);text(c,"☰",51,79,43,Color.WHITE);
+            text(c,game.getMode()==0?"NEXORA OBBY":"LAVA RUSH",w*.34f,40,21,Color.WHITE);
             text(c,robux+" R$",w*.84f,38,18,0xffffdf80);
             text(c,"META  •  "+game.getProgress()+"%",w*.43f,58,14,0xff8cf5df);
             // Joystick
-            float cx=w*.14f, cy=h*.78f, rad=Math.min(w,h)*.105f;
+            float cx=w*.16f, cy=h*.77f, rad=Math.min(w,h)*.16f;
             fill(c,0x663b5875);c.drawCircle(cx,cy,rad,p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);p.setColor(0xff9db5d1);c.drawCircle(cx,cy,rad,p);p.setStyle(Paint.Style.FILL);
-            fill(c,0xdda7c4d9);c.drawCircle(cx+joyX*rad*.48f,cy+joyY*rad*.48f,rad*.38f,p);
+            fill(c,0xdda7c4d9);c.drawCircle(cx+joyX*rad*.48f,cy+joyY*rad*.48f,rad*.42f,p);
             // Jump button
-            fill(c,0xaa1e8c80);c.drawCircle(w*.88f,h*.79f,rad*.82f,p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(4);p.setColor(0xff8cf5df);c.drawCircle(w*.88f,h*.79f,rad*.82f,p);p.setStyle(Paint.Style.FILL);
-            text(c,"↑",w*.88f-15,h*.80f+13,40,Color.WHITE);text(c,"SALTAR",w*.88f-36,h*.79f+rad*.98f,13,Color.WHITE);
+            fill(c,0xaa1e8c80);c.drawCircle(w*.86f,h*.77f,rad*.96f,p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(5);p.setColor(0xff8cf5df);c.drawCircle(w*.86f,h*.77f,rad*.96f,p);p.setStyle(Paint.Style.FILL);
+            text(c,"↑",w*.86f-20,h*.77f+18,54,Color.WHITE);text(c,"SALTAR",w*.86f-48,h*.77f+rad*1.18f,17,Color.WHITE);
             if(game.isDead()){panel(c,w*.37f,h*.39f,w*.63f,h*.59f,0xee172943);text(c,"¡OUCH!",w*.46f,h*.48f,25,0xffff8793);text(c,"Regenerando…",w*.42f,h*.54f,15,Color.WHITE);}
             if(screen==1)postInvalidateDelayed(100);
         }
 
         @Override public boolean onTouchEvent(android.view.MotionEvent e){
-            float x=e.getX(),y=e.getY(),w=getWidth(),h=getHeight();
-            if(e.getAction()==MotionEvent.ACTION_DOWN){
-                if(screen==0){screen=1;rewardApplied=false;game.startGame();invalidate();return true;}
-                if(screen==2){
-                    if(y>h*.29f&&y<h*.43f){screen=1;game.setPaused(false);}
-                    else if(y>h*.44f&&y<h*.58f){game.regenerate();screen=1;game.setPaused(false);}
-                    else if(y>h*.59f&&y<h*.72f){screen=3;}
+            float w=getWidth(),h=getHeight();
+            int action=e.getActionMasked(),index=e.getActionIndex();
+            float x=e.getX(index),y=e.getY(index);
+            if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN){
+                if(screen==0&&action==MotionEvent.ACTION_DOWN){
+                    game.setMode(x<w*.5f?0:1);screen=1;rewardApplied=false;game.startGame();invalidate();return true;
+                }
+                if(action==MotionEvent.ACTION_DOWN&&screen==2){
+                    if(y>h*.25f&&y<h*.41f){screen=1;game.setPaused(false);}
+                    else if(y>h*.42f&&y<h*.57f){game.regenerate();screen=1;game.setPaused(false);}
+                    else if(y>h*.58f&&y<h*.73f){screen=3;}
                     else if(y>h*.74f){screen=0;game.setPaused(true);}
                     invalidate();return true;
                 }
-                if(screen==3){screen=2;invalidate();return true;}
-                if(screen==4){if(x<115&&y<100){screen=2;game.setPaused(true);}invalidate();return true;}
-                if(x<115&&y<100){screen=2;game.setPaused(true);invalidate();return true;}
-                float cx=w*.14f,cy=h*.78f,rad=Math.min(w,h)*.13f;
-                if(Math.hypot(x-cx,y-cy)<rad){joystickHeld=true;updateJoy(x,y,cx,cy,rad);}
-                else if(x>w*.76f&&y>h*.57f){game.jump();}
+                if(action==MotionEvent.ACTION_DOWN&&screen==3){screen=2;invalidate();return true;}
+                if(action==MotionEvent.ACTION_DOWN&&screen==4){if(x<150&&y<125){screen=2;game.setPaused(true);}invalidate();return true;}
+                if(action==MotionEvent.ACTION_DOWN&&x<150&&y<125){screen=2;game.setPaused(true);invalidate();return true;}
+                if(screen==1){
+                    float cx=w*.16f,cy=h*.77f,rad=Math.min(w,h)*.19f;
+                    if(Math.hypot(x-cx,y-cy)<rad&&joystickPointerId==-1){
+                        joystickHeld=true;joystickPointerId=e.getPointerId(index);updateJoy(x,y,cx,cy,rad);
+                    } else if(Math.hypot(x-w*.86f,y-h*.77f)<rad*1.05f){
+                        game.jump();
+                    }
+                    invalidate();return true;
+                }
+                return true;
+            }
+            if(action==MotionEvent.ACTION_MOVE&&joystickHeld){
+                int pi=e.findPointerIndex(joystickPointerId);
+                if(pi>=0){float rad=Math.min(w,h)*.19f;updateJoy(e.getX(pi),e.getY(pi),w*.16f,h*.77f,rad);}
+                return true;
+            }
+            if(action==MotionEvent.ACTION_POINTER_UP||action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){
+                int liftedId=e.getPointerId(index);
+                if(liftedId==joystickPointerId||action==MotionEvent.ACTION_CANCEL){
+                    joystickHeld=false;joystickPointerId=-1;joyX=joyY=0;game.move(0,0);
+                }
                 invalidate();return true;
             }
-            if(e.getAction()==MotionEvent.ACTION_MOVE&&joystickHeld){float rad=Math.min(w,h)*.13f;updateJoy(x,y,w*.14f,h*.78f,rad);return true;}
-            if(e.getAction()==MotionEvent.ACTION_UP||e.getAction()==MotionEvent.ACTION_CANCEL){joystickHeld=false;joyX=joyY=0;game.move(0,0);invalidate();return true;}
             return true;
         }
         private void updateJoy(float x,float y,float cx,float cy,float r){float dx=x-cx,dy=y-cy,d=(float)Math.hypot(dx,dy);if(d>r){dx*=r/d;dy*=r/d;}joyX=dx/r;joyY=dy/r;game.move(joyX,joyY);invalidate();}

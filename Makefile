@@ -25,7 +25,7 @@ ASFLAGS := -g $(ARCH)
 # 3ds_rules normally links through LD. Use the devkitARM GCC driver so
 # -specs=3dsx.specs and -Wl options are interpreted by the driver, not raw ld.
 LD := $(DEVKITARM)/bin/arm-none-eabi-gcc
-LDFLAGS := -specs=3dsx.specs -g $(ARCH) -mtp=soft -Wl,-Map,$(notdir $*.map)
+LDFLAGS := -specs=3dsx.specs -g $(ARCH) -mtp=soft -Wl,-Map,$(TOPDIR)/Nexora-link.map
 LIBS := -lctru -lm
 
 LIBDIRS := $(DEVKITPRO)/libctru

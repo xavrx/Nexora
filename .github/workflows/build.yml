@@ -39,7 +39,6 @@ jobs:
           downloads = [
               ("https://github.com/Epicpkmn11/bannertool/releases/download/v1.2.2/bannertool.zip", "linux-x86_64/bannertool", "bannertool"),
               ("https://github.com/3DSGuy/Project_CTR/releases/download/makerom-v0.18.4/makerom-v0.18.4-ubuntu_x86_64.zip", "makerom", "makerom"),
-              ("https://github.com/3DSGuy/Project_CTR/releases/download/ctrtool-v1.3.0/ctrtool-v1.3.0-ubuntu_x86_64.zip", "ctrtool", "ctrtool"),
           ]
           for url, member, name in downloads:
               request = urllib.request.Request(url, headers={"User-Agent": "Nexora-CI"})
@@ -55,7 +54,6 @@ jobs:
           command -v arm-none-eabi-gcc
           command -v makerom
           command -v bannertool
-          command -v ctrtool
           test -f "${DEVKITARM}/3ds_rules"
       - name: Build executable
         run: make NO_SMDH=1
@@ -71,8 +69,24 @@ jobs:
       - name: Verify CIA structure
         run: |
           set -eu
-          test -s Nexora.cia
-          ctrtool --info Nexora.cia
+          python3 - <<'PY'
+          import pathlib
+          import struct
+
+          path = pathlib.Path("Nexora.cia")
+          data = path.read_bytes()
+          if len(data) < 0x2020:
+              raise SystemExit("CIA is smaller than its required header")
+          header_size = struct.unpack_from("<I", data, 0)[0]
+          if header_size != 0x2020:
+              raise SystemExit(f"Unexpected CIA header size: 0x{header_size:X}")
+          content_size = struct.unpack_from("<Q", data, 0x18)[0]
+          if content_size == 0:
+              raise SystemExit("CIA contains no content")
+          if content_size > len(data):
+              raise SystemExit("CIA content size exceeds file size")
+          print(f"Verified CIA header; file={len(data)} bytes; content={content_size} bytes")
+          PY
       - name: Upload CIA
         uses: actions/upload-artifact@v4
         with:

@@ -34,7 +34,8 @@ Nexora provides the creation tools, game format, online services, publishing wor
 - A local Creator Studio prototype for editing game scenes.
 - Add, move, remove and change the type of scene objects.
 - Adjust object depth for an experimental isometric-style view.
-- Save projects to the console's SD card and load them again.
+- Save projects to the console's SD card and reload them from the editor.
+- See an on-screen result when saving or loading succeeds or fails.
 - Launch a local playtest using Nintendo controls.
 
 ### 🌐 Online platform foundations

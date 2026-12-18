@@ -26,13 +26,17 @@ independent from the Nintendo input layer.
 platforming course with movement, jumping, platforms, collectible coins,
 fall recovery and a finish marker.
 
-The module is deliberately not wired into the home menu yet. The next
-integration change must add a host adapter in the main application that:
+## Current 3DS host integration
 
-1. maps Circle Pad / D-pad and A/B into `NexoraGameInput`;
-2. allocates module state and calls start/update/draw/stop;
-3. maps renderer callbacks to the current top-screen console renderer;
-4. returns to the Nexora menu when BACK is pressed.
+The module is now launched from the Discover games screen with **Y**.
+The host allocates its state, calls the lifecycle callbacks, maps D-pad and
+Circle Pad horizontal movement plus A (jump) and B (exit), and renders through
+the top-screen console callbacks. B returns to Discover games and releases
+the module state.
+
+The integration is still a small text-grid prototype. It has not been tested
+on physical hardware, and the current course does not yet include persistent
+mid-course checkpoints, sound, touch controls, or a full graphical renderer.
 
 ## Build integration
 

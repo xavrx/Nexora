@@ -65,7 +65,7 @@ jobs:
           import struct
 
           elf = pathlib.Path("Nexora.elf").read_bytes()
-          if len(elf) < 52 or elf[:4] != b"\\x7fELF":
+          if len(elf) < 52 or elf[:4] != bytes([0x7F, 0x45, 0x4C, 0x46]):
               raise SystemExit("Executable is not a valid ELF file")
           if elf[4] != 1 or elf[5] != 1:
               raise SystemExit("Expected a 32-bit little-endian ARM ELF")

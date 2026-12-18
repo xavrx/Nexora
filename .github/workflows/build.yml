@@ -220,6 +220,8 @@ jobs:
             Nexora-object-attributes.txt
             Nexora-libctru-attributes.txt
             Nexora-runtime-attributes.txt
+            Nexora-libgcc-sync-symbols.txt
+            Nexora-libgcc-sync-members.txt
           if-no-files-found: error
       # Only explicit version tags create public test releases.
       - name: Publish GitHub Release

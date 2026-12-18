@@ -36,9 +36,10 @@ public class MainActivity extends Activity {
         private int joystickPointerId=-1;
         private long lastTap;
         private int tokens;
+        private int selectedSkin;
         private boolean rewardApplied;
         private final android.content.SharedPreferences wallet;
-        HudView(Activity c, Game3DView g) { super(c); game=g; wallet=c.getSharedPreferences("nexus_wallet",android.content.Context.MODE_PRIVATE); tokens=wallet.getInt("tokens",0); setLayerType(View.LAYER_TYPE_SOFTWARE,null); }
+        HudView(Activity c, Game3DView g) { super(c); game=g; wallet=c.getSharedPreferences("nexus_wallet",android.content.Context.MODE_PRIVATE); tokens=wallet.getInt("tokens",0); selectedSkin=wallet.getInt("skin",0); game.setSkin(selectedSkin); setLayerType(View.LAYER_TYPE_SOFTWARE,null); }
 
         private void fill(Canvas c,int color){p.setColor(color);p.setStyle(Paint.Style.FILL);}
         private void text(Canvas c,String s,float x,float y,float size,int color){fill(c,color);p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));p.setTextSize(size);c.drawText(s,x,y,p);}
@@ -109,7 +110,7 @@ public class MainActivity extends Activity {
                 if(screen==0&&action==MotionEvent.ACTION_DOWN){
                     if(y>h*.78f){screen=5;invalidate();return true;}game.setMode(x<w*.35f?0:(x<w*.665f?1:2));screen=1;rewardApplied=false;game.startGame();invalidate();return true;
                 }
-                if(action==MotionEvent.ACTION_DOWN&&screen==5){if(y>h*.80f){screen=0;}else if(y>h*.28f&&y<h*.76f){int chosen=Math.max(0,Math.min(3,(int)((x/w-.035f)/.23f)));game.setSkin(chosen);}invalidate();return true;}
+                if(action==MotionEvent.ACTION_DOWN&&screen==5){if(y>h*.80f){screen=0;}else if(y>h*.28f&&y<h*.76f){int chosen=Math.max(0,Math.min(3,(int)((x/w-.035f)/.23f)));selectedSkin=chosen;wallet.edit().putInt("skin",chosen).apply();game.setSkin(chosen);}invalidate();return true;}
                 if(action==MotionEvent.ACTION_DOWN&&screen==2){
                     if(y>h*.25f&&y<h*.41f){screen=1;game.setPaused(false);}
                     else if(y>h*.42f&&y<h*.57f){game.regenerate();screen=1;game.setPaused(false);}

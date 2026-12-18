@@ -2,7 +2,7 @@ name: Build Nexora CIA
 
 on:
   push:
-    branches: [main, beta-foundation]
+    branches: [main, beta-foundation, release-v0.1.1-beta]
     tags: ['v*']
   pull_request:
     branches: [main]

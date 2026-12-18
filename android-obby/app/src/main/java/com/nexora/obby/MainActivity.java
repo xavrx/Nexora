@@ -34,7 +34,10 @@ public class MainActivity extends Activity {
         private float joyX, joyY;
         private boolean joystickHeld;
         private long lastTap;
-        HudView(Activity c, Game3DView g) { super(c); game=g; setLayerType(View.LAYER_TYPE_SOFTWARE,null); }
+        private int robux;
+        private boolean rewardApplied;
+        private final android.content.SharedPreferences wallet;
+        HudView(Activity c, Game3DView g) { super(c); game=g; wallet=c.getSharedPreferences("nexora_wallet",MODE_PRIVATE); robux=wallet.getInt("robux",0); setLayerType(View.LAYER_TYPE_SOFTWARE,null); }
 
         private void fill(Canvas c,int color){p.setColor(color);p.setStyle(Paint.Style.FILL);}
         private void text(Canvas c,String s,float x,float y,float size,int color){fill(c,color);p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));p.setTextSize(size);c.drawText(s,x,y,p);}
@@ -43,6 +46,7 @@ public class MainActivity extends Activity {
 
         @Override protected void onDraw(Canvas c){
             super.onDraw(c); float w=getWidth(),h=getHeight();
+            if(screen==1&&game.isWon()){if(!rewardApplied){robux+=5;wallet.edit().putInt("robux",robux).apply();rewardApplied=true;}screen=4;}
             if(screen==0){
                 fill(c,0xff101a32);c.drawRect(0,0,w,h,p);
                 fill(c,0xff1d3b59);for(int i=0;i<8;i++)c.drawCircle((i*193+40)%((int)w),h*.72f+(i%2)*35,70,p);
@@ -51,6 +55,7 @@ public class MainActivity extends Activity {
                 panel(c,w*.56f,h*.25f,w*.92f,h*.77f,0xdd192d49);
                 fill(c,0xff43d7b5);c.drawRoundRect(w*.64f,h*.34f,w*.84f,h*.65f,24,24,p);
                 fill(c,0xfff5d36a);c.drawCircle(w*.74f,h*.31f,24,p);
+                text(c,"TU SALDO: "+robux+" R$",w*.62f,h*.64f,17,0xffffdf80);
                 button(c,"JUGAR",w*.62f,h*.68f,w*.86f,h*.80f);
                 text(c,"1 EXPERIENCIA  •  PARKOUR",w*.08f,h*.84f,18,0xffc3d6ed);
                 return;
@@ -64,14 +69,16 @@ public class MainActivity extends Activity {
                 return;
             }
             if(screen==4){
-                fill(c,0x9906111f);c.drawRect(0,0,w,h,p);panel(c,w*.28f,h*.28f,w*.72f,h*.72f,0xff172943);
-                text(c,"¡NIVEL COMPLETADO!",w*.34f,h*.43f,31,0xff8cf5df);
-                text(c,"Has llegado a la meta.",w*.39f,h*.53f,18,Color.WHITE);
-                button(c,"MENÚ",w*.42f,h*.62f,w*.58f,h*.73f);return;
+                fill(c,0x9906111f);c.drawRect(0,0,w,h,p);panel(c,w*.28f,h*.28f,w*.72f,h*.72f,0xff172943);panel(c,18,18,94,78,0xbb10233d);text(c,"☰",43,59,31,Color.WHITE);
+                text(c,"¡HAS GANADO!",w*.36f,h*.40f,34,0xff8cf5df);
+                text(c,"Tu recompensa: +5 Robux",w*.34f,h*.51f,23,0xffffdf80);
+                text(c,"Saldo: "+robux+" Robux",w*.40f,h*.60f,19,Color.WHITE);
+                text(c,"Abre el menú ☰ para continuar",w*.34f,h*.69f,16,0xffc4d5e8);return;
             }
             // HUD de partida
             panel(c,18,18,94,78,0xbb10233d);text(c,"☰",43,59,31,Color.WHITE);
-            text(c,"NEXORA OBBY",w*.43f,35,17,Color.WHITE);
+            text(c,"NEXORA OBBY",w*.38f,35,17,Color.WHITE);
+            text(c,robux+" R$",w*.84f,38,18,0xffffdf80);
             text(c,"META  •  "+game.getProgress()+"%",w*.43f,58,14,0xff8cf5df);
             // Joystick
             float cx=w*.14f, cy=h*.78f, rad=Math.min(w,h)*.105f;
@@ -86,7 +93,7 @@ public class MainActivity extends Activity {
         @Override public boolean onTouchEvent(android.view.MotionEvent e){
             float x=e.getX(),y=e.getY(),w=getWidth(),h=getHeight();
             if(e.getAction()==MotionEvent.ACTION_DOWN){
-                if(screen==0){screen=1;game.startGame();invalidate();return true;}
+                if(screen==0){screen=1;rewardApplied=false;game.startGame();invalidate();return true;}
                 if(screen==2){
                     if(y>h*.29f&&y<h*.43f){screen=1;game.setPaused(false);}
                     else if(y>h*.44f&&y<h*.58f){game.regenerate();screen=1;game.setPaused(false);}
@@ -95,7 +102,7 @@ public class MainActivity extends Activity {
                     invalidate();return true;
                 }
                 if(screen==3){screen=2;invalidate();return true;}
-                if(screen==4){screen=0;game.setPaused(true);invalidate();return true;}
+                if(screen==4){if(x<115&&y<100){screen=2;game.setPaused(true);}invalidate();return true;}
                 if(x<115&&y<100){screen=2;game.setPaused(true);invalidate();return true;}
                 float cx=w*.14f,cy=h*.78f,rad=Math.min(w,h)*.13f;
                 if(Math.hypot(x-cx,y-cy)<rad){joystickHeld=true;updateJoy(x,y,cx,cy,rad);}

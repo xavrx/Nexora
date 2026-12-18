@@ -1,4 +1,5 @@
-name: Build Nexora Obby APK
+name: Build Nexus APK
+# Nexus branding build
 on:
   workflow_dispatch:
   push:

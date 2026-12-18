@@ -133,8 +133,8 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
         draw(px-.11f,py-.34f,pz+stride,.16f,.48f,.17f,pantsColors[pants]);draw(px+.11f,py-.34f,pz-stride,.16f,.48f,.17f,pantsColors[pants]);
         draw(px-.11f,py-.58f,pz+stride-.05f,.23f,.12f,.34f,shoeColors[shoes]);draw(px+.11f,py-.58f,pz-stride-.05f,.23f,.12f,.34f,shoeColors[shoes]);
         }
-
-            }
+        }
+    }
     private void update(float dt){
         long nowMs=System.currentTimeMillis();
         if(dead){if(nowMs-deadAt>650){dead=false;respawnAtCheckpoint();}return;}

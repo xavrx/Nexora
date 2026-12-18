@@ -166,6 +166,8 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
             for(int i=2;i<10;i+=3){float z=1-i*4.6f,x=(float)Math.sin(i*1.18f)*1.5f;if(Math.abs(pz-z)<.43f&&Math.abs(px-x)<1.18f&&py<1.35f){die();return;}}
         } else if(gameMode==3||gameMode==4){
             for(int i=1;i<12;i+=3){float z=5-i*4.8f,x=gameMode==4?(float)Math.cos(i*1.15f)*1.75f:(float)Math.sin(i*.82f)*1.7f;if(Math.abs(pz-z)<.48f&&Math.abs(px-x)<1.18f&&py<1.35f){die();return;}}
+        } else if(gameMode==5){
+            for(int i=0;i<12;i++){float z=5-i*4.8f,x=(float)Math.cos(i*1.15f)*1.75f,cx=x+((i%2==0)?.55f:-.55f);if(!crystalsCollected[i]&&Math.abs(pz-z)<.72f&&Math.abs(px-cx)<.72f&&py<1.8f){crystalsCollected[i]=true;crystalCount++;}}
         } else {
             for(int i=2;i<11;i++){float z=5-i*4.5f;
                 if((i==2||i==4||i==7||i==9)&&Math.abs(pz-z)<.48f&&Math.abs(px)<2.0f&&py<1.10f){die();return;}

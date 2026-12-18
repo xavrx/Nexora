@@ -193,6 +193,17 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
         return pz<=-40.5f&&pz>=-45.5f&&Math.abs(px)<=2.75f;
     }
     private void die(){dead=true;deadAt=System.currentTimeMillis();jumpQueued=false;throttle=false;move(0,0);}
+    private void drawPlayer(float x,float y,float z,float sx,float sy,float sz,int color){
+        Matrix.setIdentityM(model,0);
+        Matrix.translateM(model,0,px,py,pz);
+        Matrix.rotateM(model,0,(float)Math.toDegrees(playerYaw),0,1,0);
+        Matrix.translateM(model,0,x-px,y-py,z-pz);
+        Matrix.scaleM(model,0,sx,sy,sz);
+        Matrix.multiplyMM(mvp,0,vp,0,model,0);
+        GLES20.glUniformMatrix4fv(mvpHandle,1,false,mvp,0);
+        GLES20.glUniform4f(colorHandle,((color>>16)&255)/255f,((color>>8)&255)/255f,(color&255)/255f,1f);
+        cube.position(0);GLES20.glVertexAttribPointer(posHandle,3,GLES20.GL_FLOAT,false,0,cube);GLES20.glDrawArrays(GLES20.GL_TRIANGLES,0,36);
+    }
     private void draw(float x,float y,float z,float sx,float sy,float sz,int color){
         Matrix.setIdentityM(model,0);Matrix.translateM(model,0,x,y,z);Matrix.scaleM(model,0,sx,sy,sz);Matrix.multiplyMM(mvp,0,vp,0,model,0);
         GLES20.glUniformMatrix4fv(mvpHandle,1,false,mvp,0);

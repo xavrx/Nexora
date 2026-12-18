@@ -345,17 +345,30 @@ app.post("/api/v1/admin/nx/grants",{preHandler:role("administrator")},async req=
   }catch(e){await c.query("ROLLBACK");if(e.code==="23505")error(409,"IDEMPOTENCY_REPLAY","This Idempotency-Key has already been used.");throw e;}finally{c.release();}
 });
 app.post("/api/v1/economy/gifts",{preHandler:role("administrator")},async req=>{
-  const b=req.body||{}; if(typeof b.recipient!=="string" || !Number.isSafeInteger(b.amount) || b.amount<1 || b.amount>10000) error(400,"INVALID_GIFT","Recipient and 1–10,000 NX amount are required.");
+  const b=req.body||{},key=req.headers["idempotency-key"];
+  if(typeof b.recipient!=="string" || !Number.isSafeInteger(b.amount) || b.amount<1 || b.amount>10000 || typeof key!=="string" || key.length<8 || key.length>128)
+    error(400,"INVALID_GIFT","Recipient, 1–10,000 NX and Idempotency-Key are required.");
   const c=await pool.connect();
-  try { await c.query("BEGIN"); const u=await c.query("SELECT id FROM users WHERE lower(username)=lower($1) AND status='active'",[b.recipient]); if(!u.rowCount) error(404,"RECIPIENT_NOT_FOUND","Recipient not found.");
-    const target=u.rows[0].id; if(target===req.account.id) error(400,"SELF_GIFT","You cannot gift yourself.");
-    const ids=[req.account.id,target].sort(); const w=await c.query("SELECT user_id,balance_nx FROM nx_wallets WHERE user_id=ANY($1::uuid[]) ORDER BY user_id FOR UPDATE",[ids]);
-    if(w.rowCount!==2) error(409,"WALLET_UNAVAILABLE","Wallet is unavailable."); const own=w.rows.find(x=>x.user_id===req.account.id);
+  try {
+    await c.query("BEGIN");
+    const u=await c.query("SELECT id FROM users WHERE lower(username)=lower($1) AND status='active'",[b.recipient]);
+    if(!u.rowCount) error(404,"RECIPIENT_NOT_FOUND","Recipient not found.");
+    const target=u.rows[0].id;
+    if(target===req.account.id) error(400,"SELF_GIFT","You cannot gift yourself.");
+    const ids=[req.account.id,target].sort();
+    const w=await c.query("SELECT user_id,balance_nx FROM nx_wallets WHERE user_id=ANY($1::uuid[]) ORDER BY user_id FOR UPDATE",[ids]);
+    if(w.rowCount!==2) error(409,"WALLET_UNAVAILABLE","Wallet is unavailable.");
+    const own=w.rows.find(x=>x.user_id===req.account.id);
     if(Number(own.balance_nx)<b.amount) error(409,"INSUFFICIENT_NX","Not enough NX.");
-    const tx=await c.query("INSERT INTO nx_transactions(idempotency_key,actor_id,reason) VALUES($1,$2,'gift') RETURNING id",["gift:"+randomBytes(20).toString("hex"),req.account.id]);
+    const tx=await c.query("INSERT INTO nx_transactions(idempotency_key,actor_id,reason,related_object_id) VALUES($1,$2,'gift',$3) RETURNING id",[key,req.account.id,target]);
     await c.query("INSERT INTO nx_ledger_entries(transaction_id,user_id,delta_nx) VALUES($1,$2,$3),($1,$4,$5)",[tx.rows[0].id,req.account.id,-b.amount,target,b.amount]);
-    await c.query("COMMIT"); return {ok:true,amount_nx:b.amount,recipient:b.recipient};
-  } catch(e) { await c.query("ROLLBACK"); throw e; } finally { c.release(); }
+    await c.query("COMMIT");
+    return {ok:true,amount_nx:b.amount,recipient:b.recipient,audit_transaction_id:tx.rows[0].id};
+  } catch(e) {
+    await c.query("ROLLBACK");
+    if(e.code==="23505") error(409,"IDEMPOTENCY_REPLAY","This Idempotency-Key has already been used.");
+    throw e;
+  } finally { c.release(); }
 });
 app.post("/api/v1/admin/events",{preHandler:role("administrator")},async req=>{
   const b=req.body||{},start=new Date(b.starts_at),end=new Date(b.ends_at),judgingEnd=new Date(b.judging_ends_at||new Date(end.getTime()+15*86400000));

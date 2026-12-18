@@ -142,6 +142,8 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
         if(gameMode==2){for(int i=0;i<13;i+=2){float z=5-i*5f-2.3f;float ox=(i%4==0)?-1.7f:1.7f;if(Math.abs(pz-z)<.72f&&Math.abs(px-ox)<1.15f){die();return;}}}
         else if(gameMode==0){
             for(int i=2;i<10;i+=3){float z=1-i*4.6f,x=(float)Math.sin(i*1.18f)*1.5f;if(Math.abs(pz-z)<.43f&&Math.abs(px-x)<1.18f&&py<1.35f){die();return;}}
+        } else if(gameMode==3){
+            for(int i=1;i<12;i+=3){float z=5-i*4.8f,x=(float)Math.sin(i*.82f)*1.7f;if(Math.abs(pz-z)<.48f&&Math.abs(px-x)<1.18f&&py<1.35f){die();return;}}
         } else {
             for(int i=2;i<11;i++){float z=5-i*4.5f;
                 if((i==2||i==4||i==7||i==9)&&Math.abs(pz-z)<.48f&&Math.abs(px)<2.0f&&py<1.10f){die();return;}
@@ -161,6 +163,7 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
     private boolean isSupported(){
         if(gameMode==2)return true;
         if(gameMode==1){for(int i=0;i<11;i++){float z=5-i*4.5f;if(Math.abs(pz-z)<=1.88f&&Math.abs(px)<=2.05f)return true;}return false;}
+        if(gameMode==3){for(int i=0;i<12;i++){float z=5-i*4.8f,x=(float)Math.sin(i*.82f)*1.7f;if(Math.abs(pz-z)<=1.5f&&Math.abs(px-x)<=1.45f)return true;}return pz<=-48&&pz>=-51&&Math.abs(px)<=2.75f;}
         if(pz>=1.0f&&pz<=9.0f&&Math.abs(px)<=2.75f)return true;
         for(int i=0;i<10;i++){float z=1-i*4.6f,x=(float)Math.sin(i*1.18f)*1.5f;if(Math.abs(pz-z)<=1.56f&&Math.abs(px-x)<=1.38f)return true;}
         return pz<=-40.5f&&pz>=-45.5f&&Math.abs(px)<=2.75f;

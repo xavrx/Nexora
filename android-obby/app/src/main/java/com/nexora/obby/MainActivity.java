@@ -96,7 +96,7 @@ public class MainActivity extends Activity {
             fill(c,0xdda7c4d9);c.drawCircle(cx+joyX*rad*.48f,cy+joyY*rad*.48f,rad*.42f,p);
             // Jump button
             fill(c,0xaa1e8c80);c.drawCircle(w*.86f,h*.77f,rad*.96f,p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(5);p.setColor(0xff8cf5df);c.drawCircle(w*.86f,h*.77f,rad*.96f,p);p.setStyle(Paint.Style.FILL);
-            text(c,"↑",w*.86f-20,h*.77f+18,54,Color.WHITE);text(c,"SALTAR",w*.86f-48,h*.77f+rad*1.18f,17,Color.WHITE);
+            text(c,game.getMode()==2?"▶":"↑",w*.86f-20,h*.77f+18,54,Color.WHITE);text(c,game.getMode()==2?"ACELERAR":"SALTAR",w*.86f-48,h*.77f+rad*1.18f,17,Color.WHITE);
             if(game.isDead()){panel(c,w*.37f,h*.39f,w*.63f,h*.59f,0xee172943);text(c,"¡OUCH!",w*.46f,h*.48f,25,0xffff8793);text(c,"Regenerando…",w*.42f,h*.54f,15,Color.WHITE);}
             if(screen==1)postInvalidateDelayed(100);
         }

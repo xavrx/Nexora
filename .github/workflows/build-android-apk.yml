@@ -45,3 +45,5 @@ jobs:
 # Rebuild after Java render fix
 
 # Rebuild Nexus shop, Crystal Hunt and movement update
+
+# Rebuild after removing duplicate player rotation field

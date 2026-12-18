@@ -37,9 +37,11 @@ public class MainActivity extends Activity {
         private long lastTap;
         private int tokens;
         private int selectedSkin;
+        private int selectedHair,selectedPants,selectedShoes;
+        private float lastCameraX;
         private boolean rewardApplied;
         private final android.content.SharedPreferences wallet;
-        HudView(Activity c, Game3DView g) { super(c); game=g; wallet=c.getSharedPreferences("nexus_wallet",android.content.Context.MODE_PRIVATE); tokens=wallet.getInt("tokens",0); selectedSkin=wallet.getInt("skin",0); game.setSkin(selectedSkin); setLayerType(View.LAYER_TYPE_SOFTWARE,null); }
+        HudView(Activity c, Game3DView g) { super(c); game=g; wallet=c.getSharedPreferences("nexus_wallet",android.content.Context.MODE_PRIVATE); tokens=wallet.getInt("tokens",0); selectedSkin=wallet.getInt("skin",0); selectedHair=wallet.getInt("hair",0);selectedPants=wallet.getInt("pants",0);selectedShoes=wallet.getInt("shoes",0);game.setSkin(selectedSkin);game.setHair(selectedHair);game.setPants(selectedPants);game.setShoes(selectedShoes); setLayerType(View.LAYER_TYPE_SOFTWARE,null); }
 
         private void fill(Canvas c,int color){p.setColor(color);p.setStyle(Paint.Style.FILL);}
         private void text(Canvas c,String s,float x,float y,float size,int color){fill(c,color);p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));p.setTextSize(size);c.drawText(s,x,y,p);}
@@ -52,16 +54,16 @@ public class MainActivity extends Activity {
             if(screen==0){
                 fill(c,0xff101a32);c.drawRect(0,0,w,h,p);
                 fill(c,0xff1d3b59);for(int i=0;i<10;i++)c.drawCircle((i*193+40)%((int)w),h*.76f+(i%2)*35,74,p);
-                text(c,"NEXORA",w*.08f,h*.18f,Math.min(76,w*.11f),Color.WHITE);
-                text(c,"ELIGE TU EXPERIENCIA",w*.06f,h*.23f,24,0xff70f0d1);
-                panel(c,w*.035f,h*.31f,w*.335f,h*.77f,0xdd192d49);panel(c,w*.365f,h*.31f,w*.635f,h*.77f,0xdd38283f);panel(c,w*.665f,h*.31f,w*.965f,h*.77f,0xdd243b38);
-                fill(c,0xff43d7b5);c.drawRoundRect(w*.095f,h*.39f,w*.275f,h*.57f,24,24,p);fill(c,0xffff7048);c.drawRoundRect(w*.415f,h*.39f,w*.585f,h*.57f,24,24,p);fill(c,0xff62a8ef);c.drawRoundRect(w*.745f,h*.39f,w*.885f,h*.57f,24,24,p);
-                text(c,"OBBY 3D",w*.09f,h*.65f,21,Color.WHITE);text(c,"LAVA RUSH",w*.39f,h*.65f,21,Color.WHITE);text(c,"NEXORA DRIVE",w*.69f,h*.65f,19,Color.WHITE);
-                text(c,"Plataformas",w*.10f,h*.71f,14,0xffc3d6ed);text(c,"Carrera de lava",w*.39f,h*.71f,14,0xffffd2bd);text(c,"Conducción",w*.73f,h*.71f,14,0xffc8e4ff);
-                button(c,"CAMBIAR SKIN",w*.35f,h*.81f,w*.65f,h*.91f);text(c,"NEXUS: "+tokens,w*.06f,h*.95f,18,0xffffdf80);
+                text(c,"NEXORA",w*.07f,h*.14f,Math.min(76,w*.11f),Color.WHITE);
+                text(c,"TU PRÓXIMA AVENTURA EMPIEZA AQUÍ",w*.07f,h*.22f,22,0xff70f0d1);
+                panel(c,w*.035f,h*.29f,w*.225f,h*.76f,0xdd192d49);panel(c,w*.275f,h*.29f,w*.465f,h*.76f,0xdd38283f);panel(c,w*.515f,h*.29f,w*.705f,h*.76f,0xdd243b38);panel(c,w*.755f,h*.29f,w*.965f,h*.76f,0xdd34274d);
+                fill(c,0xff43d7b5);c.drawRoundRect(w*.075f,h*.36f,w*.185f,h*.53f,24,24,p);fill(c,0xffff7048);c.drawRoundRect(w*.315f,h*.36f,w*.425f,h*.53f,24,24,p);fill(c,0xff62a8ef);c.drawRoundRect(w*.555f,h*.36f,w*.665f,h*.53f,24,24,p);fill(c,0xffaa65dc);c.drawRoundRect(w*.795f,h*.36f,w*.905f,h*.53f,24,24,p);
+                text(c,"OBBY 3D",w*.075f,h*.62f,20,Color.WHITE);text(c,"LAVA RUSH",w*.305f,h*.62f,19,Color.WHITE);text(c,"NEXORA DRIVE",w*.535f,h*.62f,18,Color.WHITE);text(c,"SKY PARKOUR",w*.775f,h*.62f,18,Color.WHITE);
+                text(c,"Plataformas",w*.075f,h*.68f,14,0xffc3d6ed);text(c,"Carrera",w*.305f,h*.68f,14,0xffffd2bd);text(c,"Conducción",w*.535f,h*.68f,14,0xffc8e4ff);text(c,"Ciudad aérea",w*.775f,h*.68f,14,0xffe4c9ff);
+                button(c,"PERSONALIZAR PERSONAJE",w*.31f,h*.80f,w*.69f,h*.90f);text(c,"NEXUS: "+tokens,w*.06f,h*.95f,18,0xffffdf80);
                 return;
             }
-            if(screen==5){fill(c,0xff101a32);c.drawRect(0,0,w,h,p);text(c,"ELIGE TU SKIN",w*.30f,h*.18f,38,Color.WHITE);String[] names={"CLÁSICA","ROJA","AZUL","VERDE"};int[] colors={0xffe84b75,0xffe74c3c,0xff3478db,0xff2ebd85};for(int i=0;i<4;i++){float sx=w*(.15f+i*.23f);panel(c,sx-48,h*.32f,sx+48,h*.62f,0xff243b58);fill(c,colors[i]);c.drawCircle(sx,h*.43f,27,p);c.drawRoundRect(sx-22,h*.47f,sx+22,h*.57f,8,8,p);text(c,names[i],sx-40,h*.68f,14,Color.WHITE);}button(c,"VOLVER",w*.36f,h*.83f,w*.64f,h*.94f);return;}
+            if(screen==5){fill(c,0xff101a32);c.drawRect(0,0,w,h,p);text(c,"TALLER DE PERSONAJE",w*.27f,h*.12f,36,Color.WHITE);text(c,"Elige un estilo para cada parte",w*.31f,h*.19f,18,0xff8cf5df);String[] cats={"SKIN","PELO","PANTALÓN","ZAPATILLAS"};String[][] opts={{"Clásica","Roja","Azul","Verde"},{"Castaño","Negro","Rubio","Rojo","Morado"},{"Azul","Negro","Marrón","Verde","Morado"},{"Azul","Blancas","Rosa","Negras","Dorada"}};int[] vals={selectedSkin,selectedHair,selectedPants,selectedShoes};for(int row=0;row<4;row++){float yy=h*(.30f+row*.135f);panel(c,w*.07f,yy-34,w*.93f,yy+28,0xff203752);text(c,cats[row],w*.10f,yy+7,17,0xff8cf5df);for(int j=0;j<opts[row].length;j++){float xx=w*(.35f+j*.115f);if(j==vals[row])panel(c,xx-37,yy-24,xx+55,yy+20,0xff287d83);text(c,opts[row][j],xx-30,yy+5,14,Color.WHITE);}}button(c,"VOLVER",w*.39f,h*.87f,w*.61f,h*.96f);return;}
             if(screen==2 || screen==3){
                 fill(c,0x9906111f);c.drawRect(0,0,w,h,p);
                 panel(c,w*.20f,h*.08f,w*.80f,h*.92f,0xff172943);
@@ -88,7 +90,7 @@ public class MainActivity extends Activity {
             }
             // HUD de partida
             panel(c,18,18,132,112,0xbb10233d);text(c,"☰",51,79,43,Color.WHITE);
-            text(c,game.getMode()==0?"NEXORA OBBY":(game.getMode()==1?"LAVA RUSH":"NEXORA DRIVE"),w*.34f,40,21,Color.WHITE);
+            text(c,new String[]{"NEXORA OBBY","LAVA RUSH","NEXORA DRIVE","SKY PARKOUR"}[game.getMode()],w*.34f,40,21,Color.WHITE);
             text(c,tokens+" F",w*.84f,38,18,0xffffdf80);
             text(c,"META  •  "+game.getProgress()+"%",w*.43f,58,14,0xff8cf5df);
             // Joystick
@@ -108,9 +110,9 @@ public class MainActivity extends Activity {
             float x=e.getX(index),y=e.getY(index);
             if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN){
                 if(screen==0&&action==MotionEvent.ACTION_DOWN){
-                    if(y>h*.78f){screen=5;invalidate();return true;}game.setMode(x<w*.35f?0:(x<w*.665f?1:2));screen=1;rewardApplied=false;game.startGame();invalidate();return true;
+                    if(y>h*.77f){screen=5;invalidate();return true;}game.setMode(x<w*.255f?0:(x<w*.495f?1:(x<w*.735f?2:3)));screen=1;rewardApplied=false;game.startGame();invalidate();return true;
                 }
-                if(action==MotionEvent.ACTION_DOWN&&screen==5){if(y>h*.80f){screen=0;}else if(y>h*.28f&&y<h*.76f){int chosen=Math.max(0,Math.min(3,(int)((x/w-.035f)/.23f)));selectedSkin=chosen;wallet.edit().putInt("skin",chosen).apply();game.setSkin(chosen);}invalidate();return true;}
+                if(action==MotionEvent.ACTION_DOWN&&screen==5){if(y>h*.84f){screen=0;}else{int row=Math.max(0,Math.min(3,(int)((y/h-.235f)/.135f)));int chosen=Math.max(0,Math.min(4,(int)((x/w-.315f)/.115f)));if(row==0){selectedSkin=Math.min(3,chosen);wallet.edit().putInt("skin",selectedSkin).apply();game.setSkin(selectedSkin);}else if(row==1){selectedHair=chosen;wallet.edit().putInt("hair",chosen).apply();game.setHair(chosen);}else if(row==2){selectedPants=chosen;wallet.edit().putInt("pants",chosen).apply();game.setPants(chosen);}else{selectedShoes=chosen;wallet.edit().putInt("shoes",chosen).apply();game.setShoes(chosen);}}invalidate();return true;}
                 if(action==MotionEvent.ACTION_DOWN&&screen==2){
                     if(y>h*.25f&&y<h*.41f){screen=1;game.setPaused(false);}
                     else if(y>h*.42f&&y<h*.57f){game.regenerate();screen=1;game.setPaused(false);}
@@ -122,6 +124,7 @@ public class MainActivity extends Activity {
                 if(action==MotionEvent.ACTION_DOWN&&screen==4){if(x<150&&y<125){screen=2;game.setPaused(true);}invalidate();return true;}
                 if(action==MotionEvent.ACTION_DOWN&&x<150&&y<125){screen=2;game.setPaused(true);invalidate();return true;}
                 if(screen==1){
+                    lastCameraX=x;
                     float cx=w*.16f,cy=h*.77f,rad=Math.min(w,h)*.19f;
                     if(Math.hypot(x-cx,y-cy)<rad&&joystickPointerId==-1){
                         joystickHeld=true;joystickPointerId=e.getPointerId(index);updateJoy(x,y,cx,cy,rad);
@@ -132,6 +135,7 @@ public class MainActivity extends Activity {
                 }
                 return true;
             }
+            if(action==MotionEvent.ACTION_MOVE&&screen==1&&!joystickHeld){float dx=e.getX()-lastCameraX;game.rotateCamera(dx*.008f);lastCameraX=e.getX();invalidate();return true;}
             if(action==MotionEvent.ACTION_MOVE&&joystickHeld){
                 int pi=e.findPointerIndex(joystickPointerId);
                 if(pi>=0){float rad=Math.min(w,h)*.19f;updateJoy(e.getX(pi),e.getY(pi),w*.16f,h*.77f,rad);}

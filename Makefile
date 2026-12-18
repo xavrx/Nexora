@@ -14,7 +14,7 @@ APP_DESCRIPTION := Nexora creator and gaming platform
 APP_AUTHOR := Xavrx
 ICON := icon.png
 
-ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard
+override ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard
 
 CFLAGS := -g -Wall -O2 -mword-relocations -ffunction-sections $(ARCH) -I$(DEVKITPRO)/libctru/include
 CFLAGS += -D__3DS__ -mtp=soft

@@ -1,0 +1,21 @@
+name: Nexora native gameplay tests
+
+on:
+  push:
+    branches: [fix/obby-host-tests]
+  pull_request:
+    branches: [main, beta-foundation]
+
+permissions:
+  contents: read
+
+jobs:
+  obby-native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with strict warnings and sanitizers
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-omit-frame-pointer -g -Iinclude source/obby.c tests/obby_native_test.c -o obby_native_test
+      - name: Run gameplay lifecycle and bounds tests
+        run: ./obby_native_test

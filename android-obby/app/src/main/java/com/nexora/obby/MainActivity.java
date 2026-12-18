@@ -52,7 +52,7 @@ public class MainActivity extends Activity {
 
         @Override protected void onDraw(Canvas c){
             super.onDraw(c); float w=getWidth(),h=getHeight();
-            if(screen==1&&game.isWon()){if(!rewardApplied){tokens+=5;wallet.edit().putInt("tokens",tokens).apply();rewardApplied=true;}screen=4;}
+            if(screen==1&&game.isWon()){if(!rewardApplied){tokens+=5+(game.getMode()==5?game.getCrystalCount():0);wallet.edit().putInt("tokens",tokens).apply();rewardApplied=true;}screen=4;}
             if(screen==0){
                 fill(c,0xff101a32);c.drawRect(0,0,w,h,p);
                 fill(c,0xff1d3b59);for(int i=0;i<10;i++)c.drawCircle((i*193+40)%((int)w),h*.58f+(i%2)*35,74,p);
@@ -95,7 +95,7 @@ public class MainActivity extends Activity {
             panel(c,18,18,132,112,0xbb10233d);text(c,"☰",51,79,43,Color.WHITE);
             text(c,new String[]{"NEXORA OBBY","LAVA RUSH","NEXORA DRIVE","SKY PARKOUR","NEON TOWER","CRYSTAL HUNT"}[game.getMode()],w*.34f,40,21,Color.WHITE);
             text(c,tokens+" NEXUS",w*.84f,38,18,0xffffdf80);
-            text(c,"META  •  "+game.getProgress()+"%",w*.43f,58,14,0xff8cf5df);
+            text(c,"META  •  "+game.getProgress()+"%",w*.43f,58,14,0xff8cf5df);if(game.getMode()==5)text(c,"CRISTALES: "+game.getCrystalCount(),w*.68f,58,14,0xff9dfff0);
             // Joystick
             float cx=w*.16f, cy=h*.77f, rad=Math.min(w,h)*.16f;
             fill(c,0x663b5875);c.drawCircle(cx,cy,rad,p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);p.setColor(0xff9db5d1);c.drawCircle(cx,cy,rad,p);p.setStyle(Paint.Style.FILL);

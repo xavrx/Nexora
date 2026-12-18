@@ -253,8 +253,8 @@ int main(void) {
             circlePosition circle;
             NexoraGameInput input = {0};
             hidCircleRead(&circle);
-            if (kDown & KEY_LEFT) input.buttons |= NEXORA_INPUT_LEFT;
-            if (kDown & KEY_RIGHT) input.buttons |= NEXORA_INPUT_RIGHT;
+            if (kHeld & KEY_LEFT) input.buttons |= NEXORA_INPUT_LEFT;
+            if (kHeld & KEY_RIGHT) input.buttons |= NEXORA_INPUT_RIGHT;
             if (kDown & KEY_A) input.buttons |= NEXORA_INPUT_JUMP;
             if (kDown & KEY_B) input.buttons |= NEXORA_INPUT_BACK;
             input.analog_x = circle.dx;

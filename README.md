@@ -127,7 +127,9 @@ Nexora aims to review games based on technical validity, security, community rul
 
 GitHub Actions contains workflows for the Nintendo CIA build and backend validation. A downloadable CIA will only be announced when the build workflow succeeds and the resulting artifact has been checked.
 
-Check the [Actions page](https://github.com/xavrx/Nexora/actions) for build and validation results, and the [Releases page](https://github.com/xavrx/Nexora/releases) for verified public releases.
+**Public CIA downloads are temporarily paused** after a reported runtime crash in v0.1.0-beta. Do not install or redistribute that build. New releases will resume only after the runtime issue is corrected and a CIA is tested on real Nintendo 3DS-family hardware.
+
+Check the [Actions page](https://github.com/xavrx/Nexora/actions) for build and validation results. The existing v0.1.0-beta release is being withdrawn; until that removal is confirmed, treat its download as unsafe.
 
 ## Nintendo online configuration
 

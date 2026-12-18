@@ -26,6 +26,9 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
     private volatile boolean jumpQueued=false;
     private long jumpQueuedAt=0;
     private int gameMode=0;
+    private volatile boolean throttle=false;
+    private volatile int skin=0;
+    private float checkpointX=0,checkpointZ=5;
     private float px=0, py=0.60f, pz=5, vy=0;
     private boolean paused=true, started=false, dead=false, won=false;
     private int progress=0;
@@ -38,9 +41,12 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
     public void jump(){if(!paused&&!dead){jumpQueued=true;jumpQueuedAt=System.currentTimeMillis();}}
     public void setPaused(boolean v){paused=v;move(0,0);}
     public void startGame(){started=true;paused=false;dead=false;won=false;progress=0;jumpQueued=false;resetPosition();}
-    public void setMode(int mode){gameMode=mode==1?1:0;}
+    public void setMode(int mode){gameMode=Math.max(0,Math.min(2,mode));}
+    public void setSkin(int value){skin=Math.max(0,Math.min(3,value));}
+    public void accelerate(){throttle=true;}
+    public void stopAccelerate(){throttle=false;}
     public void regenerate(){dead=false;jumpQueued=false;respawnAtCheckpoint();paused=false;}
-    private void resetPosition(){px=0;py=.60f;pz=5;vy=0;}
+    private void resetPosition(){px=0;py=.60f;pz=5;vy=0;checkpointX=0;checkpointZ=5;}
     public int getProgress(){return progress;}
     public int getMode(){return gameMode;}
     public boolean isDead(){return dead;}
@@ -74,7 +80,7 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
                 if(i%2==0)draw(x+1.95f,-.35f,z-1.7f,.75f,.35f,.85f,0xff526b9a);
             }
             draw(0,-.6f,-43,5,.5f,5,0xffffcf65);
-        } else {
+        } else if(gameMode==1) {
             draw(0,-.92f,-18,22,.18f,60,0xffd94b35);
             for(int i=0;i<11;i++){
                 float z=5-i*4.5f;
@@ -85,12 +91,17 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
                 if(i==3||i==6||i==8){draw(-1.25f,.10f,z,1.0f,.38f,.75f,0xff9b4bdb);draw(1.25f,.10f,z,1.0f,.38f,.75f,0xff9b4bdb);}
             }
             draw(0,-.60f,-44,4.4f,.5f,5,0xff8cf5df);
+        } else {
+            draw(0,-.95f,-18,18,.2f,65,0xff34485c);
+            for(int i=0;i<13;i++){float z=5-i*5f;draw(0,-.78f,z,10,.18f,4.6f,0xff596d7c);draw(-5.2f,.15f,z,1.2f,1.8f,1.2f,0xff3c9667);draw(5.2f,.15f,z-2,1.2f,1.8f,1.2f,0xff3c9667);if(i%2==0){float ox=(i%4==0)?-1.7f:1.7f;draw(ox,-.42f,z-2.3f,.9f,.8f,.8f,0xffe5a23b);}}
+            draw(px,py-.08f,pz,.92f,.35f,1.65f,0xff28a9d8);draw(px,py+.20f,pz-.12f,.58f,.32f,.68f,0xffb7e8ff);
+            draw(px-.36f,py-.28f,pz-.48f,.18f,.18f,.30f,0xff111827);draw(px+.36f,py-.28f,pz-.48f,.18f,.18f,.30f,0xff111827);draw(px-.36f,py-.28f,pz+.48f,.18f,.18f,.30f,0xff111827);draw(px+.36f,py-.28f,pz+.48f,.18f,.18f,.30f,0xff111827);
         }
         // distant scenery
-        for(int i=0;i<12;i++){float z=-i*7f-4;draw(-6.2f,1.1f,z,2.0f,2.2f,2.0f,0xff397b68);draw(6.2f,1.6f,z,2.3f,3.2f,2.3f,0xff397b68);draw(-8.0f,2.2f,z-2,2.8f,4.4f,2.8f,0xff5b9b80);draw(8.0f,2.4f,z-2,3.0f,4.8f,3.0f,0xff5b9b80);}
+        for(int i=0;i<5;i++){float z=pz-9-i*7f;draw(-7.0f,1.1f,z,2.0f,2.2f,2.0f,0xff397b68);draw(7.0f,1.6f,z,2.3f,3.2f,2.3f,0xff397b68);}
         draw(px,py+.62f,pz,.34f,.34f,.34f,0xffffd18a);
         draw(px,py+.82f,pz,.38f,.16f,.38f,0xff4b2c20);draw(px,py+.72f,pz-.16f,.34f,.13f,.18f,0xff4b2c20);
-        draw(px,py+.12f,pz,.36f,.62f,.25f,0xffe84b75);
+        draw(px,py+.12f,pz,.36f,.62f,.25f,new int[]{0xffe84b75,0xffe74c3c,0xff3478db,0xff2ebd85}[skin]);
         draw(px-.25f,py+.13f,pz,.15f,.52f,.15f,0xfff0b9a8);
         draw(px+.25f,py+.13f,pz,.15f,.52f,.15f,0xfff0b9a8);
         draw(px-.11f,py-.34f,pz,.16f,.48f,.17f,0xff315da8);
@@ -103,8 +114,9 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
     private void update(float dt){
         long nowMs=System.currentTimeMillis();
         if(dead){if(nowMs-deadAt>650){dead=false;respawnAtCheckpoint();}return;}
-        px+=moveX*4.0f*dt;pz+=moveY*4.4f*dt;
-        px=Math.max(-2.8f,Math.min(2.8f,px));
+        if(gameMode==2){px+=moveX*5.2f*dt;pz-=(throttle?9.0f:4.5f)*dt;}else{px+=moveX*4.0f*dt;pz+=moveY*4.4f*dt;}
+        px=Math.max(gameMode==2?-4.0f:-2.8f,Math.min(gameMode==2?4.0f:2.8f,px));
+        if(gameMode==2){py=.60f;vy=0;}
         boolean grounded=py<=.68f&&vy<=0&&isSupported();
         if(jumpQueued){
             if(grounded&&nowMs-jumpQueuedAt<260){vy=7.2f;jumpQueued=false;grounded=false;}
@@ -112,8 +124,9 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
         }
         vy-=18f*dt;py+=vy*dt;
         if(vy<=0&&py<=.60f&&isSupported()){py=.60f;vy=0;}
-        if(py<-.85f||Math.abs(px)>3.1f){die();return;}
-        if(gameMode==0){
+        if(py<-.85f||Math.abs(px)>(gameMode==2?4.5f:3.1f)){die();return;}
+        if(gameMode==2){for(int i=0;i<13;i+=2){float z=5-i*5f-2.3f;float ox=(i%4==0)?-1.7f:1.7f;if(Math.abs(pz-z)<.72f&&Math.abs(px-ox)<1.15f){die();return;}}}
+        else if(gameMode==0){
             for(int i=2;i<10;i+=3){float z=1-i*4.6f,x=(float)Math.sin(i*1.18f)*1.5f;if(Math.abs(pz-z)<.43f&&Math.abs(px-x)<1.18f&&py<1.35f){die();return;}}
         } else {
             for(int i=2;i<11;i++){float z=5-i*4.5f;
@@ -121,21 +134,24 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
                 if((i==3||i==6||i==8)&&Math.abs(pz-z)<.62f&&Math.abs(px)>.72f&&Math.abs(px)<1.78f&&py<1.1f){die();return;}
             }
         }
-        progress=Math.min(100,Math.max(0,(int)((5-pz)/48f*100)));
-        if(pz<-39){won=true;paused=true;move(0,0);}
+        progress=Math.min(100,Math.max(0,(int)((5-pz)/60f*100)));
+        if(gameMode==2){if(pz<checkpointZ-4.5f){checkpointZ=(float)Math.floor((5-pz)/5f)*-5f+5f;checkpointX=0;}}else if(isSupported()&&pz<checkpointZ-3.0f){checkpointZ=pz;checkpointX=px;}
+        if(pz<(gameMode==2?-54:-39)){won=true;paused=true;move(0,0);throttle=false;}
     }
     private void respawnAtCheckpoint(){
-        if(gameMode==1){int idx=Math.max(1,Math.min(10,Math.round((5-pz)/4.5f)));int target=idx-1;if(target==2||target==4||target==7||target==9)target--;px=0;py=.60f;pz=5-target*4.5f;}
+        if(gameMode==2){px=checkpointX;py=.60f;pz=checkpointZ+1.0f;}
+        else if(gameMode==1){int idx=Math.max(1,Math.min(10,Math.round((5-pz)/4.5f)));int target=idx-1;if(target==2||target==4||target==7||target==9)target--;px=0;py=.60f;pz=5-target*4.5f;}
         else {int idx=Math.max(0,Math.min(9,Math.round((1f-(5-progress*.48f))/4.6f)));float center=(float)Math.sin(idx*1.18f)*1.5f;px=center+((idx==2||idx==5||idx==7)?1.28f:0f);py=.60f;pz=1-idx*4.6f;}
         vy=0;jumpQueued=false;
     }
     private boolean isSupported(){
+        if(gameMode==2)return true;
         if(gameMode==1){for(int i=0;i<11;i++){float z=5-i*4.5f;if(Math.abs(pz-z)<=1.88f&&Math.abs(px)<=2.05f)return true;}return false;}
         if(pz>=1.0f&&pz<=9.0f&&Math.abs(px)<=2.75f)return true;
         for(int i=0;i<10;i++){float z=1-i*4.6f,x=(float)Math.sin(i*1.18f)*1.5f;if(Math.abs(pz-z)<=1.56f&&Math.abs(px-x)<=1.38f)return true;}
         return pz<=-40.5f&&pz>=-45.5f&&Math.abs(px)<=2.75f;
     }
-    private void die(){dead=true;deadAt=System.currentTimeMillis();jumpQueued=false;move(0,0);}
+    private void die(){dead=true;deadAt=System.currentTimeMillis();jumpQueued=false;throttle=false;move(0,0);}
     private void draw(float x,float y,float z,float sx,float sy,float sz,int color){
         Matrix.setIdentityM(model,0);Matrix.translateM(model,0,x,y,z);Matrix.scaleM(model,0,sx,sy,sz);Matrix.multiplyMM(mvp,0,vp,0,model,0);
         GLES20.glUniformMatrix4fv(mvpHandle,1,false,mvp,0);

@@ -99,6 +99,7 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
         }
         // distant scenery
         for(int i=0;i<5;i++){float z=pz-9-i*7f;draw(-7.0f,1.1f,z,2.0f,2.2f,2.0f,0xff397b68);draw(7.0f,1.6f,z,2.3f,3.2f,2.3f,0xff397b68);}
+        if(gameMode!=2){
         draw(px,py+.62f,pz,.34f,.34f,.34f,0xffffd18a);
         draw(px,py+.82f,pz,.38f,.16f,.38f,0xff4b2c20);draw(px,py+.72f,pz-.16f,.34f,.13f,.18f,0xff4b2c20);
         draw(px,py+.12f,pz,.36f,.62f,.25f,new int[]{0xffe84b75,0xffe74c3c,0xff3478db,0xff2ebd85}[skin]);
@@ -108,9 +109,9 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
         draw(px+.11f,py-.34f,pz,.16f,.48f,.17f,0xff315da8);
         draw(px-.11f,py-.58f,pz-.05f,.23f,.12f,.34f,0xff263c61);
         draw(px+.11f,py-.58f,pz-.05f,.23f,.12f,.34f,0xff263c61);
-        // distant scenery
-        for(int i=0;i<12;i++){float z=-i*7f-4;draw(-6.2f,1.1f,z,2.0f,2.2f,2.0f,0xff397b68);draw(6.2f,1.6f,z,2.3f,3.2f,2.3f,0xff397b68);draw(-8.0f,2.2f,z-2,2.8f,4.4f,2.8f,0xff5b9b80);draw(8.0f,2.4f,z-2,3.0f,4.8f,3.0f,0xff5b9b80);}
-    }
+        }
+
+            }
     private void update(float dt){
         long nowMs=System.currentTimeMillis();
         if(dead){if(nowMs-deadAt>650){dead=false;respawnAtCheckpoint();}return;}
@@ -141,7 +142,7 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
     private void respawnAtCheckpoint(){
         if(gameMode==2){px=checkpointX;py=.60f;pz=checkpointZ+1.0f;}
         else if(gameMode==1){int idx=Math.max(1,Math.min(10,Math.round((5-pz)/4.5f)));int target=idx-1;if(target==2||target==4||target==7||target==9)target--;px=0;py=.60f;pz=5-target*4.5f;}
-        else {int idx=Math.max(0,Math.min(9,Math.round((1f-(5-progress*.48f))/4.6f)));float center=(float)Math.sin(idx*1.18f)*1.5f;px=center+((idx==2||idx==5||idx==7)?1.28f:0f);py=.60f;pz=1-idx*4.6f;}
+        else {px=checkpointX;py=.60f;pz=checkpointZ;}
         vy=0;jumpQueued=false;
     }
     private boolean isSupported(){

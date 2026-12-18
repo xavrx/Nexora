@@ -94,9 +94,11 @@ jobs:
           path: Nexora.cia
           if-no-files-found: error
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && github.ref == 'refs/heads/beta-foundation')
         uses: softprops/action-gh-release@v2
         with:
-          name: Nexora ${{ github.ref_name }}
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v0.1.0-beta' }}
+          target_commitish: beta-foundation
+          name: Nexora ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v0.1.0-beta' }}
           generate_release_notes: true
           files: Nexora.cia

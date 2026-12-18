@@ -93,8 +93,10 @@ jobs:
           name: Nexora-CIA
           path: Nexora.cia
           if-no-files-found: error
+      # PUBLIC RELEASES PAUSED: the current CIA has a reported runtime crash.
+      # Re-enable only after real-hardware boot and navigation tests pass.
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && github.ref == 'refs/heads/beta-foundation')
+        if: false
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v0.1.0-beta' }}

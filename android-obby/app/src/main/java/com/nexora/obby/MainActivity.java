@@ -37,7 +37,7 @@ public class MainActivity extends Activity {
         private int robux;
         private boolean rewardApplied;
         private final android.content.SharedPreferences wallet;
-        HudView(Activity c, Game3DView g) { super(c); game=g; wallet=c.getSharedPreferences("nexora_wallet",MODE_PRIVATE); robux=wallet.getInt("robux",0); setLayerType(View.LAYER_TYPE_SOFTWARE,null); }
+        HudView(Activity c, Game3DView g) { super(c); game=g; wallet=c.getSharedPreferences("nexora_wallet",android.content.Context.MODE_PRIVATE); robux=wallet.getInt("robux",0); setLayerType(View.LAYER_TYPE_SOFTWARE,null); }
 
         private void fill(Canvas c,int color){p.setColor(color);p.setStyle(Paint.Style.FILL);}
         private void text(Canvas c,String s,float x,float y,float size,int color){fill(c,color);p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));p.setTextSize(size);c.drawText(s,x,y,p);}

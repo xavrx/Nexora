@@ -151,11 +151,28 @@ jobs:
           export PATH="${DEVKITARM}/bin:${DEVKITPRO}/tools/bin:${PATH}"
           arm-none-eabi-readelf -h -A Nexora.elf > Nexora-elf-report.txt
           arm-none-eabi-objdump -d -S Nexora.elf > Nexora-disassembly.txt
+          printf 'int nexora_arch_probe(void) { return 6; }\n' > /tmp/nexora_arch_probe.c
+          arm-none-eabi-gcc -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft -c /tmp/nexora_arch_probe.c -o Nexora-arch-probe.o
+          arm-none-eabi-readelf -h -A Nexora-arch-probe.o > Nexora-probe-report.txt
+          find . -maxdepth 3 -type f -name '*.o' -print > Nexora-object-list.txt
+          : > Nexora-object-attributes.txt
+          while IFS= read -r object; do
+            echo "===== $object =====" >> Nexora-object-attributes.txt
+            arm-none-eabi-readelf -A "$object" >> Nexora-object-attributes.txt
+          done < Nexora-object-list.txt
+          arm-none-eabi-readelf -A "${DEVKITPRO}/libctru/lib/libctru.a" > Nexora-libctru-attributes.txt
           test -s Nexora.elf
           test -s Nexora-elf-report.txt
           test -s Nexora-disassembly.txt
-          echo "===== ELF architecture report (temporary diagnostic) ====="
+          test -s Nexora-probe-report.txt
+          echo "===== Linked ELF attributes ====="
           cat Nexora-elf-report.txt
+          echo "===== Standalone ARMv6K compiler probe ====="
+          cat Nexora-probe-report.txt
+          echo "===== Project object attributes ====="
+          cat Nexora-object-attributes.txt
+          echo "===== libctru attributes ====="
+          cat Nexora-libctru-attributes.txt
           echo "===== Compiler commands ====="
           grep -E 'arm-none-eabi-gcc .* -c |arm-none-eabi-gcc .* -o .*Nexora.elf' Nexora-build.log || true
       - name: Upload CIA and ARM diagnostics
@@ -169,6 +186,11 @@ jobs:
             Nexora-elf-report.txt
             Nexora-disassembly.txt
             Nexora-build.log
+            Nexora-arch-probe.o
+            Nexora-probe-report.txt
+            Nexora-object-list.txt
+            Nexora-object-attributes.txt
+            Nexora-libctru-attributes.txt
           if-no-files-found: error
       # Only explicit version tags create public test releases.
       - name: Publish GitHub Release

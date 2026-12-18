@@ -38,7 +38,8 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
     public void regenerate(){dead=false;px=0;py=.95f;pz=Math.max(-34,5-progress*.48f);vy=0;paused=false;}
     private void resetPosition(){px=0;py=.95f;pz=5;vy=0;}
     public int getProgress(){return progress;}
-    public boolean isDead(){return dead;}\n    public boolean isWon(){return won;}
+    public boolean isDead(){return dead;}
+    public boolean isWon(){return won;}
 
     @Override public void onSurfaceCreated(GL10 gl,EGLConfig config){
         GLES20.glClearColor(.035f,.075f,.14f,1);GLES20.glEnable(GLES20.GL_DEPTH_TEST);

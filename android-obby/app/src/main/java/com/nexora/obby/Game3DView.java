@@ -29,6 +29,7 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
     private volatile boolean throttle=false;
     private volatile boolean sprint=false;
     private volatile float cameraYaw=0f, cameraPitch=0.24f, cameraDistance=8.5f;
+    private volatile boolean cameraLocked=false;
     private float playerYaw=0f;
     private volatile int skin=0, hair=0, pants=0, shoes=0;
     private float checkpointX=0,checkpointZ=5;
@@ -52,14 +53,16 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
     public void setPants(int value){pants=Math.max(0,Math.min(4,value));}
     public void setShoes(int value){shoes=Math.max(0,Math.min(4,value));}
     public void setSprint(boolean value){sprint=value;}
-    public void rotateCamera(float dx,float dy){cameraYaw+=dx;cameraPitch=Math.max(-0.42f,Math.min(0.92f,cameraPitch+dy));}
+    public void rotateCamera(float dx,float dy){if(!cameraLocked){cameraYaw+=dx;cameraPitch=Math.max(-0.42f,Math.min(0.92f,cameraPitch+dy));}}
+    public void toggleCameraLock(){cameraLocked=!cameraLocked;}
+    public boolean isCameraLocked(){return cameraLocked;}
     public void zoomCamera(float delta){cameraDistance=Math.max(0.48f,Math.min(12.0f,cameraDistance+delta));}
     public void resetCamera(){cameraYaw=0f;cameraPitch=.24f;cameraDistance=8.5f;}
     public void accelerate(){throttle=!throttle;}
     public boolean isAccelerating(){return throttle;}
     public void stopAccelerate(){throttle=false;}
     public void regenerate(){dead=false;jumpQueued=false;respawnAtCheckpoint();paused=false;}
-    private void resetPosition(){px=0;py=.60f;pz=5;vy=0;checkpointX=0;checkpointZ=5;}
+    private void resetPosition(){px=(gameMode==4||gameMode==5)?1.75f:0f;py=.60f;pz=5;vy=0;checkpointX=px;checkpointZ=5;cameraYaw=0f;}
     public int getProgress(){return progress;}
     public int getCrystalCount(){return crystalCount;}
     public int getMode(){return gameMode;}

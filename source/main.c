@@ -136,6 +136,7 @@ static const char *page_name(Page page) {
         case PAGE_ONLINE: return "Nexora Online";
         case PAGE_REVIEW: return "Submission review";
         case PAGE_DEV: return "Developer";
+        case PAGE_OBBY: return "Nexora Obby";
         default: return "Nexora";
     }
 }
@@ -446,7 +447,7 @@ int main(void) {
             if (obby_active) NEXORA_OBBY_MODULE.draw(&obby_state, &obby_renderer);
         } else if (page == PAGE_GAMES) {
             printf("\x1b[5;1HPlayable prototype: Circle Pad movement");
-            printf("\x1b[6;1H[Y] Launch Nexora Obby");
+            printf("\x1b[4;1H[Y] Launch Nexora Obby");
             printf("\x1b[6;1H+---------------------------------------+");
             for (int row = 0; row < 13; row++) {
                 printf("\x1b[%d;1H|", 7 + row);

@@ -49,7 +49,9 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
     public void setPants(int value){pants=Math.max(0,Math.min(4,value));}
     public void setShoes(int value){shoes=Math.max(0,Math.min(4,value));}
     public void setSprint(boolean value){sprint=value;}
-    public void rotateCamera(float dx,float dy){cameraYaw+=dx;cameraPitch=Math.max(-0.42f,Math.min(0.92f,cameraPitch+dy));}\n    public void zoomCamera(float delta){cameraDistance=Math.max(0.48f,Math.min(12.0f,cameraDistance+delta));}\n    public void resetCamera(){cameraYaw=0f;cameraPitch=.24f;cameraDistance=8.5f;}
+    public void rotateCamera(float dx,float dy){cameraYaw+=dx;cameraPitch=Math.max(-0.42f,Math.min(0.92f,cameraPitch+dy));}
+    public void zoomCamera(float delta){cameraDistance=Math.max(0.48f,Math.min(12.0f,cameraDistance+delta));}
+    public void resetCamera(){cameraYaw=0f;cameraPitch=.24f;cameraDistance=8.5f;}
     public void accelerate(){throttle=true;}
     public void stopAccelerate(){throttle=false;}
     public void regenerate(){dead=false;jumpQueued=false;respawnAtCheckpoint();paused=false;}
@@ -112,16 +114,24 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
         // distant scenery
         for(int i=0;i<5;i++){float z=pz-9-i*7f;draw(-7.0f,1.1f,z,2.0f,2.2f,2.0f,0xff397b68);draw(7.0f,1.6f,z,2.3f,3.2f,2.3f,0xff397b68);}
         if(gameMode!=2){
-        boolean firstPerson=cameraDistance<.82f;\n        if(!firstPerson){\n        float walkPhase=(float)Math.sin(System.nanoTime()/1.0e8);\n        float moving=Math.abs(moveX)+Math.abs(moveY)>0.12f?1f:0f;\n        float airborne=vy>0.15f||py>.68f?1f:0f;\n        float stride=moving*walkPhase*.16f+airborne*.10f;\n        float armSwing=-moving*walkPhase*.18f+airborne*.12f;\n        int bodyColor=0xffffd18a;\n        draw(px,py+.62f,pz,.34f,.34f,.34f,bodyColor);
+        boolean firstPerson=cameraDistance<.82f;
+        if(!firstPerson){
+        float walkPhase=(float)Math.sin(System.nanoTime()/1.0e8);
+        float moving=Math.abs(moveX)+Math.abs(moveY)>0.12f?1f:0f;
+        float airborne=vy>0.15f||py>.68f?1f:0f;
+        float stride=moving*walkPhase*.16f+airborne*.10f;
+        float armSwing=-moving*walkPhase*.18f+airborne*.12f;
+        int bodyColor=0xffffd18a;
+        draw(px,py+.62f,pz,.34f,.34f,.34f,bodyColor);
         int[] hairColors={0xff4b2c20,0xff171717,0xffd9a441,0xffd64c35,0xff6b42a8};
         draw(px,py+.82f,pz,.38f,.16f,.38f,hairColors[hair]);draw(px,py+.72f,pz-.16f,.34f,.13f,.18f,hairColors[hair]);
         draw(px-.105f,py+.64f,pz-.178f,.045f,.055f,.025f,0xff202538);draw(px+.105f,py+.64f,pz-.178f,.045f,.055f,.025f,0xff202538);draw(px,py+.535f,pz-.184f,.105f,.025f,.025f,0xff9d3e50);
         draw(px,py+.12f,pz,.36f,.62f,.25f,new int[]{0xffe84b75,0xffe74c3c,0xff3478db,0xff2ebd85}[skin]);
-        draw(px-.25f,py+.13f,pz,.15f,.52f,.15f,0xfff0b9a8);
-        draw(px+.25f,py+.13f,pz,.15f,.52f,.15f,0xfff0b9a8);
+        draw(px-.25f,py+.13f,pz+armSwing,.15f,.52f,.15f,bodyColor);
+        draw(px+.25f,py+.13f,pz-armSwing,.15f,.52f,.15f,bodyColor);
         int[] pantsColors={0xff315da8,0xff252b3a,0xff7b4b32,0xff287b65,0xff7046a8};int[] shoeColors={0xff263c61,0xffeeeeee,0xffe84b75,0xff252525,0xffffb52e};
-        draw(px-.11f,py-.34f,pz,.16f,.48f,.17f,pantsColors[pants]);draw(px+.11f,py-.34f,pz,.16f,.48f,.17f,pantsColors[pants]);
-        draw(px-.11f,py-.58f,pz-.05f,.23f,.12f,.34f,shoeColors[shoes]);draw(px+.11f,py-.58f,pz-.05f,.23f,.12f,.34f,shoeColors[shoes]);
+        draw(px-.11f,py-.34f,pz+stride,.16f,.48f,.17f,pantsColors[pants]);draw(px+.11f,py-.34f,pz-stride,.16f,.48f,.17f,pantsColors[pants]);
+        draw(px-.11f,py-.58f,pz+stride-.05f,.23f,.12f,.34f,shoeColors[shoes]);draw(px+.11f,py-.58f,pz-stride-.05f,.23f,.12f,.34f,shoeColors[shoes]);
         }
 
             }

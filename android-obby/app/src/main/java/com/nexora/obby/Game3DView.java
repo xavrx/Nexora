@@ -28,7 +28,9 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
     private int gameMode=0;
     private volatile boolean throttle=false;
     private volatile boolean sprint=false;
-    private volatile float cameraYaw=0f, cameraPitch=0.24f, cameraDistance=8.5f;\n    private float playerYaw=0f;
+    private volatile float cameraYaw=0f, cameraPitch=0.24f, cameraDistance=8.5f;
+    private float playerYaw=0f;
+    private float playerYaw=0f;
     private volatile int skin=0, hair=0, pants=0, shoes=0;
     private float checkpointX=0,checkpointZ=5;
     private float px=0, py=0.60f, pz=5, vy=0;
@@ -52,7 +54,8 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
     public void rotateCamera(float dx,float dy){cameraYaw+=dx;cameraPitch=Math.max(-0.42f,Math.min(0.92f,cameraPitch+dy));}
     public void zoomCamera(float delta){cameraDistance=Math.max(0.48f,Math.min(12.0f,cameraDistance+delta));}
     public void resetCamera(){cameraYaw=0f;cameraPitch=.24f;cameraDistance=8.5f;}
-    public void accelerate(){throttle=!throttle;}\n    public boolean isAccelerating(){return throttle;}
+    public void accelerate(){throttle=!throttle;}
+    public boolean isAccelerating(){return throttle;}
     public void stopAccelerate(){throttle=false;}
     public void regenerate(){dead=false;jumpQueued=false;respawnAtCheckpoint();paused=false;}
     private void resetPosition(){px=0;py=.60f;pz=5;vy=0;checkpointX=0;checkpointZ=5;}
@@ -74,9 +77,10 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
         long now=System.nanoTime();float dt=Math.min(.04f,(now-last)/1e9f);last=now;
         if(!paused&&started&&!won)update(dt);
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT|GLES20.GL_DEPTH_BUFFER_BIT);
-        float camZ=pz+(float)Math.cos(cameraYaw)*8.5f;
-        float camX=px+(float)Math.sin(cameraYaw)*8.5f;
-        Matrix.setLookAtM(view,0,camX,py+5.5f,camZ,px*.35f,0,pz-5.0f,0,1,0);
+        float camZ=pz+(float)Math.cos(cameraYaw)*cameraDistance;
+        float camX=px+(float)Math.sin(cameraYaw)*cameraDistance;
+        float camY=py+1.35f+(float)Math.sin(cameraPitch)*cameraDistance;
+        Matrix.setLookAtM(view,0,camX,camY,camZ,px,py+.42f,pz,0,1,0);
         Matrix.multiplyMM(vp,0,projection,0,view,0);
         GLES20.glUseProgram(program);cube.position(0);GLES20.glVertexAttribPointer(posHandle,3,GLES20.GL_FLOAT,false,0,cube);GLES20.glEnableVertexAttribArray(posHandle);
         if(gameMode==0){
@@ -123,22 +127,27 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
         float armSwing=-moving*walkPhase*.18f+airborne*.12f;
         int bodyColor=0xffffd18a;
         draw(px,py+.62f,pz,.34f,.34f,.34f,bodyColor);
-        int[] hairColors={0xff4b2c20,0xff171717,0xffd9a441,0xffd64c35,0xff6b42a8};
-        draw(px,py+.82f,pz,.38f,.16f,.38f,hairColors[hair]);draw(px,py+.72f,pz-.16f,.34f,.13f,.18f,hairColors[hair]);
+        int[] hairColors={0xff4b2c20,0xff171717,0xffd9a441,0xffd64c35,0xff6b42a8,0xff4b2c20,0xff171717,0xffd9a441};
+        drawPlayer(px,py+.82f,pz,.38f,.16f,.38f,hairColors[hair]);
+        if(hair==0||hair==2||hair==5)drawPlayer(px,py+.72f,pz-.16f,.34f,.13f,.18f,hairColors[hair]);
+        if(hair==1||hair==3||hair==6){drawPlayer(px,py+.76f,pz+.12f,.34f,.25f,.16f,hairColors[hair]);drawPlayer(px-.16f,py+.69f,pz,.08f,.20f,.30f,hairColors[hair]);drawPlayer(px+.16f,py+.69f,pz,.08f,.20f,.30f,hairColors[hair]);}
+        if(hair==4||hair==7){drawPlayer(px,py+.68f,pz-.18f,.36f,.22f,.14f,hairColors[hair]);drawPlayer(px,py+.63f,pz+.13f,.30f,.16f,.12f,hairColors[hair]);}
         drawPlayer(px-.105f,py+.64f,pz-.178f,.045f,.055f,.025f,0xff202538);drawPlayer(px+.105f,py+.64f,pz-.178f,.045f,.055f,.025f,0xff202538);drawPlayer(px,py+.535f,pz-.184f,.105f,.025f,.025f,0xff9d3e50);
         drawPlayer(px,py+.12f,pz,.36f,.62f,.25f,new int[]{0xffe84b75,0xffe74c3c,0xff3478db,0xff2ebd85}[skin]);
-        draw(px-.25f,py+.13f,pz+armSwing,.15f,.52f,.15f,bodyColor);
-        draw(px+.25f,py+.13f,pz-armSwing,.15f,.52f,.15f,bodyColor);
+        drawPlayer(px-.25f,py+.13f,pz+armSwing,.15f,.52f,.15f,bodyColor);
+        drawPlayer(px+.25f,py+.13f,pz-armSwing,.15f,.52f,.15f,bodyColor);
         int[] pantsColors={0xff315da8,0xff252b3a,0xff7b4b32,0xff287b65,0xff7046a8};int[] shoeColors={0xff263c61,0xffeeeeee,0xffe84b75,0xff252525,0xffffb52e};
-        draw(px-.11f,py-.34f,pz+stride,.16f,.48f,.17f,pantsColors[pants]);draw(px+.11f,py-.34f,pz-stride,.16f,.48f,.17f,pantsColors[pants]);
-        draw(px-.11f,py-.58f,pz+stride-.05f,.23f,.12f,.34f,shoeColors[shoes]);draw(px+.11f,py-.58f,pz-stride-.05f,.23f,.12f,.34f,shoeColors[shoes]);
+        drawPlayer(px-.11f,py-.34f,pz+stride,.16f,.48f,.17f,pantsColors[pants]);drawPlayer(px+.11f,py-.34f,pz-stride,.16f,.48f,.17f,pantsColors[pants]);
+        drawPlayer(px-.11f,py-.58f,pz+stride-.05f,.23f,.12f,.34f,shoeColors[shoes]);drawPlayer(px+.11f,py-.58f,pz-stride-.05f,.23f,.12f,.34f,shoeColors[shoes]);
         }
         }
     }
     private void update(float dt){
         long nowMs=System.currentTimeMillis();
         if(dead){if(nowMs-deadAt>650){dead=false;respawnAtCheckpoint();}return;}
-        if(gameMode==2){px+=moveX*5.2f*dt;pz-=(throttle?9.0f:4.5f)*dt;}else{float speed=sprint?6.5f:4.0f;px+=moveX*speed*dt;pz+=moveY*(sprint?6.8f:4.4f)*dt;}\n        if(Math.abs(moveX)+Math.abs(moveY)>.08f){float target=(float)Math.atan2(moveX,-moveY);float diff=(float)Math.atan2(Math.sin(target-playerYaw),Math.cos(target-playerYaw));playerYaw+=diff*Math.min(1f,dt*10f);}
+        if(gameMode==2){px+=moveX*5.2f*dt;pz-=(throttle?9.0f:4.5f)*dt;}else{float speed=sprint?6.5f:4.0f;px+=moveX*speed*dt;pz+=moveY*(sprint?6.8f:4.4f)*dt;}
+        if(Math.abs(moveX)+Math.abs(moveY)>.08f){float target=(float)Math.atan2(moveX,-moveY);float diff=(float)Math.atan2(Math.sin(target-playerYaw),Math.cos(target-playerYaw));playerYaw+=diff*Math.min(1f,dt*10f);}
+        if(Math.abs(moveX)+Math.abs(moveY)>.08f){float target=(float)Math.atan2(moveX,-moveY);float diff=(float)Math.atan2(Math.sin(target-playerYaw),Math.cos(target-playerYaw));playerYaw+=diff*Math.min(1f,dt*10f);}
         px=Math.max(gameMode==2?-4.0f:-2.8f,Math.min(gameMode==2?4.0f:2.8f,px));
         if(gameMode==2){py=.60f;vy=0;}
         boolean grounded=py<=.68f&&vy<=0&&isSupported();

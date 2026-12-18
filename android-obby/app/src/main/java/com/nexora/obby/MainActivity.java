@@ -156,3 +156,5 @@ public class MainActivity extends Activity {
         private void updateJoy(float x,float y,float cx,float cy,float r){float dx=x-cx,dy=y-cy,d=(float)Math.hypot(dx,dy);if(d>r){dx*=r/d;dy*=r/d;}joyX=dx/r;joyY=dy/r;game.move(joyX,joyY);invalidate();}
     }
 }
+
+// Nexora APK build trigger

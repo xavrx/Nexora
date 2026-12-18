@@ -30,7 +30,6 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
     private volatile boolean sprint=false;
     private volatile float cameraYaw=0f, cameraPitch=0.24f, cameraDistance=8.5f;
     private float playerYaw=0f;
-    private float playerYaw=0f;
     private volatile int skin=0, hair=0, pants=0, shoes=0;
     private float checkpointX=0,checkpointZ=5;
     private float px=0, py=0.60f, pz=5, vy=0;
@@ -150,7 +149,6 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
         if(dead){if(nowMs-deadAt>650){dead=false;respawnAtCheckpoint();}return;}
         if(gameMode==2){px+=moveX*5.2f*dt;pz-=(throttle?9.0f:4.5f)*dt;}else{float speed=sprint?6.5f:4.0f;px+=moveX*speed*dt;pz+=moveY*(sprint?6.8f:4.4f)*dt;}
         if(Math.abs(moveX)+Math.abs(moveY)>.08f){float target=(float)Math.atan2(-moveX,-moveY);float diff=(float)Math.atan2(Math.sin(target-playerYaw),Math.cos(target-playerYaw));playerYaw+=diff*Math.min(1f,dt*10f);}
-        if(Math.abs(moveX)+Math.abs(moveY)>.08f){float target=(float)Math.atan2(moveX,-moveY);float diff=(float)Math.atan2(Math.sin(target-playerYaw),Math.cos(target-playerYaw));playerYaw+=diff*Math.min(1f,dt*10f);}
         px=Math.max(gameMode==2?-4.0f:-2.8f,Math.min(gameMode==2?4.0f:2.8f,px));
         if(gameMode==2){py=.60f;vy=0;}
         boolean grounded=py<=.68f&&vy<=0&&isSupported();

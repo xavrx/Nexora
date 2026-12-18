@@ -236,14 +236,14 @@ jobs:
             Nexora-libgcc-sync-symbols.txt
             Nexora-libgcc-sync-members.txt
           if-no-files-found: error
-      # Only explicit version tags create public test releases.
+      # Publish this one-time beta from the verified build commit.
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/beta-foundation' && github.event.head_commit.message == 'Publish Nexora v0.1.2-beta')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
+          tag_name: v0.1.2-beta
           target_commitish: beta-foundation
-          name: Nexora v0.1.1-beta - hardware test
+          name: Nexora v0.1.2-beta - hardware test
           prerelease: true
           generate_release_notes: true
           files: Nexora.cia

@@ -38,7 +38,8 @@ public class MainActivity extends Activity {
         private int tokens;
         private int selectedSkin;
         private int selectedHair,selectedPants,selectedShoes;
-        private float lastCameraX,lastCameraY,lastPinchDistance;\n        private boolean cameraGesture;
+        private float lastCameraX,lastCameraY,lastPinchDistance;
+        private boolean cameraGesture;
         private boolean rewardApplied;
         private final android.content.SharedPreferences wallet;
         HudView(Activity c, Game3DView g) { super(c); game=g; wallet=c.getSharedPreferences("nexus_wallet",android.content.Context.MODE_PRIVATE); tokens=wallet.getInt("tokens",0); selectedSkin=wallet.getInt("skin",0); selectedHair=wallet.getInt("hair",0);selectedPants=wallet.getInt("pants",0);selectedShoes=wallet.getInt("shoes",0);game.setSkin(selectedSkin);game.setHair(selectedHair);game.setPants(selectedPants);game.setShoes(selectedShoes); setLayerType(View.LAYER_TYPE_SOFTWARE,null); }

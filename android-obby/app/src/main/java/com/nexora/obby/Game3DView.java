@@ -36,6 +36,8 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
     private float px=0, py=0.60f, pz=5, vy=0;
     private boolean paused=true, started=false, dead=false, won=false;
     private int progress=0;
+    private final boolean[] crystalsCollected=new boolean[12];
+    private int crystalCount=0;
     private long last=System.nanoTime(),deadAt=0;
     private static final String VS="attribute vec4 aPosition; uniform mat4 uMVP; void main(){ gl_Position=uMVP*aPosition; }";
     private static final String FS="precision mediump float; uniform vec4 uColor; void main(){ gl_FragColor=uColor; }";
@@ -44,7 +46,7 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
     public void move(float x,float y){moveX=x;moveY=y;}
     public void jump(){if(!paused&&!dead){jumpQueued=true;jumpQueuedAt=System.currentTimeMillis();}}
     public void setPaused(boolean v){paused=v;move(0,0);}
-    public void startGame(){started=true;paused=false;dead=false;won=false;progress=0;jumpQueued=false;resetPosition();}
+    public void startGame(){started=true;paused=false;dead=false;won=false;progress=0;jumpQueued=false;crystalCount=0;java.util.Arrays.fill(crystalsCollected,false);resetPosition();}
     public void setMode(int mode){gameMode=Math.max(0,Math.min(5,mode));}
     public void setSkin(int value){skin=Math.max(0,Math.min(3,value));}
     public void setHair(int value){hair=Math.max(0,Math.min(7,value));}
@@ -60,6 +62,7 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
     public void regenerate(){dead=false;jumpQueued=false;respawnAtCheckpoint();paused=false;}
     private void resetPosition(){px=0;py=.60f;pz=5;vy=0;checkpointX=0;checkpointZ=5;}
     public int getProgress(){return progress;}
+    public int getCrystalCount(){return crystalCount;}
     public int getMode(){return gameMode;}
     public boolean isDead(){return dead;}
     public boolean isWon(){return won;}
@@ -112,7 +115,7 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
             draw(px-.36f,py-.28f,pz-.48f,.18f,.18f,.30f,0xff111827);draw(px+.36f,py-.28f,pz-.48f,.18f,.18f,.30f,0xff111827);draw(px-.36f,py-.28f,pz+.48f,.18f,.18f,.30f,0xff111827);draw(px+.36f,py-.28f,pz+.48f,.18f,.18f,.30f,0xff111827);
         } else {
             draw(0,-.92f,-18,22,.18f,60,0xff17243e);
-            for(int i=0;i<12;i++){float z=5-i*4.8f,x=gameMode==4?(float)Math.cos(i*1.15f)*1.75f:(float)Math.sin(i*.82f)*1.7f;draw(x,-.28f,z,2.8f,.42f,3.0f,(i%2==0)?(gameMode==4?0xff16c7a5:0xff6c45c7):(gameMode==4?0xff2776db:0xff168eaa));draw(x,.02f,z-1.25f,2.8f,.06f,.12f,0xfff15bd5);if(i%3==1)draw(x,.18f,z,1.9f,.24f,.25f,0xffff4f86);}
+            for(int i=0;i<12;i++){float z=5-i*4.8f,x=gameMode>=4?(float)Math.cos(i*1.15f)*1.75f:(float)Math.sin(i*.82f)*1.7f;draw(x,-.28f,z,2.8f,.42f,3.0f,gameMode==5?((i%2==0)?0xff216f75:0xff398f9a):((i%2==0)?(gameMode==4?0xff16c7a5:0xff6c45c7):(gameMode==4?0xff2776db:0xff168eaa)));draw(x,.02f,z-1.25f,2.8f,.06f,.12f,gameMode==5?0xff9dfff0:0xfff15bd5);if(i%3==1&&gameMode!=5)draw(x,.18f,z,1.9f,.24f,.25f,0xffff4f86);if(gameMode==5&&!crystalsCollected[i]){float cx=x+((i%2==0)?.55f:-.55f);draw(cx,.38f,z,.22f,.42f,.22f,0xff8cf5df);draw(cx,.39f,z,.11f,.48f,.11f,0xffe7ffff);}}
             draw(0,-.6f,-49,5,.5f,5,0xffffd65c);
         }
         // distant scenery
@@ -146,7 +149,7 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
         long nowMs=System.currentTimeMillis();
         if(dead){if(nowMs-deadAt>650){dead=false;respawnAtCheckpoint();}return;}
         if(gameMode==2){px+=moveX*5.2f*dt;pz-=(throttle?9.0f:4.5f)*dt;}else{float speed=sprint?6.5f:4.0f;px+=moveX*speed*dt;pz+=moveY*(sprint?6.8f:4.4f)*dt;}
-        if(Math.abs(moveX)+Math.abs(moveY)>.08f){float target=(float)Math.atan2(moveX,-moveY);float diff=(float)Math.atan2(Math.sin(target-playerYaw),Math.cos(target-playerYaw));playerYaw+=diff*Math.min(1f,dt*10f);}
+        if(Math.abs(moveX)+Math.abs(moveY)>.08f){float target=(float)Math.atan2(-moveX,-moveY);float diff=(float)Math.atan2(Math.sin(target-playerYaw),Math.cos(target-playerYaw));playerYaw+=diff*Math.min(1f,dt*10f);}
         if(Math.abs(moveX)+Math.abs(moveY)>.08f){float target=(float)Math.atan2(moveX,-moveY);float diff=(float)Math.atan2(Math.sin(target-playerYaw),Math.cos(target-playerYaw));playerYaw+=diff*Math.min(1f,dt*10f);}
         px=Math.max(gameMode==2?-4.0f:-2.8f,Math.min(gameMode==2?4.0f:2.8f,px));
         if(gameMode==2){py=.60f;vy=0;}
@@ -161,7 +164,7 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
         if(gameMode==2){for(int i=0;i<13;i+=2){float z=5-i*5f-2.3f;float ox=(i%4==0)?-1.7f:1.7f;if(Math.abs(pz-z)<.72f&&Math.abs(px-ox)<1.15f){die();return;}}}
         else if(gameMode==0){
             for(int i=2;i<10;i+=3){float z=1-i*4.6f,x=(float)Math.sin(i*1.18f)*1.5f;if(Math.abs(pz-z)<.43f&&Math.abs(px-x)<1.18f&&py<1.35f){die();return;}}
-        } else if(gameMode==3){
+        } else if(gameMode==3||gameMode==4){
             for(int i=1;i<12;i+=3){float z=5-i*4.8f,x=gameMode==4?(float)Math.cos(i*1.15f)*1.75f:(float)Math.sin(i*.82f)*1.7f;if(Math.abs(pz-z)<.48f&&Math.abs(px-x)<1.18f&&py<1.35f){die();return;}}
         } else {
             for(int i=2;i<11;i++){float z=5-i*4.5f;
@@ -171,7 +174,7 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
         }
         progress=Math.min(100,Math.max(0,(int)((5-pz)/60f*100)));
         if(gameMode==2){if(pz<checkpointZ-4.5f){checkpointZ=(float)Math.floor((5-pz)/5f)*-5f+5f;checkpointX=0;}}else if(isSupported()&&pz<checkpointZ-3.0f){checkpointZ=pz;checkpointX=px;}
-        if(pz<(gameMode==2?-54:((gameMode==3||gameMode==4)?-48:-39))){won=true;paused=true;move(0,0);throttle=false;}
+        if(pz<(gameMode==2?-54:((gameMode==3||gameMode==4||gameMode==5)?-48:-39))){won=true;paused=true;move(0,0);throttle=false;}
     }
     private void respawnAtCheckpoint(){
         if(gameMode==2){px=checkpointX;py=.60f;pz=checkpointZ+1.0f;}
@@ -182,7 +185,7 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
     private boolean isSupported(){
         if(gameMode==2)return true;
         if(gameMode==1){for(int i=0;i<11;i++){float z=5-i*4.5f;if(Math.abs(pz-z)<=1.88f&&Math.abs(px)<=2.05f)return true;}return false;}
-        if(gameMode==3||gameMode==4){for(int i=0;i<12;i++){float z=5-i*4.8f,x=gameMode==4?(float)Math.cos(i*1.15f)*1.75f:(float)Math.sin(i*.82f)*1.7f;if(Math.abs(pz-z)<=1.5f&&Math.abs(px-x)<=1.45f)return true;}return pz<=-48&&pz>=-51&&Math.abs(px)<=2.75f;}
+        if(gameMode==3||gameMode==4||gameMode==5){for(int i=0;i<12;i++){float z=5-i*4.8f,x=gameMode>=4?(float)Math.cos(i*1.15f)*1.75f:(float)Math.sin(i*.82f)*1.7f;if(Math.abs(pz-z)<=1.5f&&Math.abs(px-x)<=1.45f)return true;}return pz<=-48&&pz>=-51&&Math.abs(px)<=2.75f;}
         if(pz>=1.0f&&pz<=9.0f&&Math.abs(px)<=2.75f)return true;
         for(int i=0;i<10;i++){float z=1-i*4.6f,x=(float)Math.sin(i*1.18f)*1.5f;if(Math.abs(pz-z)<=1.56f&&Math.abs(px-x)<=1.38f)return true;}
         return pz<=-40.5f&&pz>=-45.5f&&Math.abs(px)<=2.75f;

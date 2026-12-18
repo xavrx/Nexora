@@ -63,6 +63,7 @@ jobs:
       - name: Verify executable architecture
         run: |
           set -eu
+          export PATH="${DEVKITARM}/bin:${DEVKITPRO}/tools/bin:${PATH}"
           python3 - <<'PY'
           import pathlib
           import struct

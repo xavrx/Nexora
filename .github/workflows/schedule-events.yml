@@ -1,0 +1,31 @@
+name: Schedule Nexora creator challenges
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  schedule-events:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: ${{ secrets.NEXORA_DATABASE_URL }}
+      NEXORA_EVENT_TIMEZONE: America/Panama
+      NEXORA_EVENT_REWARD_POOL_NX: "10000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies when database is configured
+        if: env.DATABASE_URL != ''
+        run: npm install --omit=dev
+      - name: Create upcoming recurring contests
+        if: env.DATABASE_URL != ''
+        run: node src/event-scheduler.js
+      - name: Explain skipped schedule
+        if: env.DATABASE_URL == ''
+        run: echo 'Set NEXORA_DATABASE_URL in repository Actions secrets to enable automatic contest scheduling.'

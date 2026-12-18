@@ -2,10 +2,18 @@ name: Build Nexora CIA
 
 on:
   push:
-    branches: [main]
+    branches: [main, beta-foundation, release-v0.1.1-beta]
+    tags: ['v*']
   pull_request:
     branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-cia:
@@ -18,32 +26,224 @@ jobs:
       - name: Install CIA packaging tools
         run: |
           set -eu
-          attempt=1
-          until dkp-pacman -Sy --noconfirm; do
-            if [ "$attempt" -ge 5 ]; then
-              echo "devkitPro package database could not be synchronized after 5 attempts."
-              exit 1
-            fi
-            echo "Package server unavailable; retrying in 15 seconds (attempt $attempt/5)..."
-            sleep 15
-            attempt=$((attempt + 1))
-          done
-          dkp-pacman -S --noconfirm 3ds-dev 3dstools
+          export PATH="${DEVKITARM}/bin:${DEVKITPRO}/tools/bin:${PATH}"
+          python3 - <<'PY'
+          import io
+          import os
+          import pathlib
+          import urllib.request
+          import zipfile
+
+          tools = pathlib.Path(os.environ["DEVKITPRO"]) / "tools" / "bin"
+          tools.mkdir(parents=True, exist_ok=True)
+          downloads = [
+              ("https://github.com/Epicpkmn11/bannertool/releases/download/v1.2.2/bannertool.zip", "linux-x86_64/bannertool", "bannertool"),
+              ("https://github.com/3DSGuy/Project_CTR/releases/download/makerom-v0.18.4/makerom-v0.18.4-ubuntu_x86_64.zip", "makerom", "makerom"),
+          ]
+          for url, member, name in downloads:
+              request = urllib.request.Request(url, headers={"User-Agent": "Nexora-CI"})
+              with urllib.request.urlopen(request, timeout=60) as response:
+                  archive = zipfile.ZipFile(io.BytesIO(response.read()))
+              matches = [item for item in archive.namelist() if item.rstrip("/") == member]
+              if not matches:
+                  raise SystemExit(f"{name}: expected {member} missing from {url}")
+              target = tools / name
+              target.write_bytes(archive.read(matches[0]))
+              target.chmod(0o755)
+          PY
+          command -v arm-none-eabi-gcc
+          command -v makerom
+          command -v bannertool
+          test -f "${DEVKITARM}/3ds_rules"
       - name: Build executable
-        run: make
+        run: |
+          set -eu
+          make clean
+          make NO_SMDH=1 V=1 2>&1 | tee Nexora-build.log
+      - name: Verify executable architecture
+        run: |
+          set -eu
+          export PATH="${DEVKITARM}/bin:${DEVKITPRO}/tools/bin:${PATH}"
+          python3 - <<'PY'
+          import pathlib
+          import struct
+
+          elf = pathlib.Path("Nexora.elf").read_bytes()
+          if len(elf) < 52 or elf[:4] != bytes([0x7F, 0x45, 0x4C, 0x46]):
+              raise SystemExit("Executable is not a valid ELF file")
+          if elf[4] != 1 or elf[5] != 1:
+              raise SystemExit("Expected a 32-bit little-endian ARM ELF")
+          machine = struct.unpack_from("<H", elf, 18)[0]
+          flags = struct.unpack_from("<I", elf, 36)[0]
+          if machine != 40:
+              raise SystemExit(f"Unexpected ELF machine type: {machine}")
+          if not (flags & 0x400):
+              raise SystemExit(f"ELF is missing the ARM hard-float ABI flag: 0x{flags:X}")
+          print(f"Verified ARM ELF (EM_ARM), EABI flags=0x{flags:X}")
+          PY
+          arm-none-eabi-readelf -A Nexora.elf > Nexora-final-attributes.txt
+          grep -q 'Tag_CPU_arch: v6K' Nexora-final-attributes.txt
+          grep -q 'Tag_THUMB_ISA_use: Thumb-1' Nexora-final-attributes.txt
+          if arm-none-eabi-objdump -d Nexora.elf | grep -Eiq '[[:space:]]dmb([.[:space:]]|$)'; then
+            echo "ARMv7 DMB instruction detected in final executable"
+            exit 1
+          fi
+          arm-none-eabi-objdump -d Nexora.elf | grep -Eiq 'mcr[[:space:]]+15, 0, .*cr7, cr10, \{5\}' || {
+            echo "Expected ARMv6K CP15 barrier was not found"
+            exit 1
+          }
+          echo "Strict ARMv6K / Thumb-1 and barrier checks passed"
       - name: Generate icon and banner
         run: |
-          python3 -m pip install --break-system-packages Pillow
           python3 .github/scripts/generate_assets.py
           bannertool makesmdh -s "Nexora" -l "Nexora experience platform" -p "Xavrx" -i icon.png -o Nexora.smdh
           bannertool makebanner -i banner.png -a banner.wav -o banner.bin
       - name: Package installable CIA
         run: makerom -f cia -o Nexora.cia -rsf project.rsf -target t -exefslogo -elf Nexora.elf -icon Nexora.smdh -banner banner.bin
-      - name: Verify CIA
-        run: test -s Nexora.cia
-      - name: Upload CIA
+      - name: Verify CIA and executable sections
+        run: |
+          set -eu
+          python3 - <<'PY'
+          import pathlib
+          import struct
+
+          data = pathlib.Path("Nexora.cia").read_bytes()
+          if len(data) < 0x2020:
+              raise SystemExit("CIA is smaller than its required header")
+          header_size = struct.unpack_from("<I", data, 0)[0]
+          if header_size != 0x2020:
+              raise SystemExit(f"Unexpected CIA header size: 0x{header_size:X}")
+
+          cert_size, ticket_size, tmd_size, _meta_size = struct.unpack_from("<IIII", data, 8)
+          content_size = struct.unpack_from("<Q", data, 0x18)[0]
+          align = lambda value: (value + 0x3F) & ~0x3F
+          content_offset = align(0x2020 + cert_size)
+          content_offset = align(content_offset + ticket_size)
+          content_offset = align(content_offset + tmd_size)
+          if not content_size or content_offset + content_size > len(data):
+              raise SystemExit("CIA content range is invalid")
+
+          ncch_offset = data.find(b"NCCH", content_offset, content_offset + 0x200)
+          if ncch_offset != content_offset + 0x100:
+              raise SystemExit("NCCH header is missing at the expected content offset")
+          ncch_header = ncch_offset - 0x100
+          ncch_units = struct.unpack_from("<I", data, ncch_header + 0x104)[0]
+          ncch_size = ncch_units * 0x200
+          if ncch_size != content_size:
+              raise SystemExit(f"NCCH size mismatch: {ncch_size} != {content_size}")
+
+          program_id = struct.unpack_from("<Q", data, ncch_header + 0x118)[0]
+          if program_id != 0x000400000FACA100:
+              raise SystemExit(f"Unexpected Nexora title ID: 0x{program_id:016X}")
+
+          exefs_offset_units, exefs_size_units = struct.unpack_from("<II", data, ncch_header + 0x1A0)
+          exefs_offset = exefs_offset_units * 0x200
+          exefs_size = exefs_size_units * 0x200
+          if exefs_offset < 0x200 or exefs_offset + exefs_size > ncch_size:
+              raise SystemExit("ExeFS range is outside the NCCH content")
+          exefs_header = ncch_header + exefs_offset
+          code_found = False
+          for index in range(10):
+              entry = exefs_header + index * 0x10
+              name = data[entry:entry + 8].split(bytes([0]), 1)[0]
+              if not name:
+                  continue
+              file_offset, file_size = struct.unpack_from("<II", data, entry + 8)
+              if file_offset + file_size > exefs_size - 0x200:
+                  raise SystemExit(f"ExeFS entry {name!r} exceeds ExeFS bounds")
+              if name == b".code" and file_size > 0:
+                  code_found = True
+          if not code_found:
+              raise SystemExit("ExeFS executable section (.code) is missing")
+
+          print(f"Verified CIA + NCCH + ExeFS + .code; title ID={program_id:016X}; file={len(data)} bytes")
+          PY
+      - name: Generate diagnostic ELF reports
+        run: |
+          set -eu
+          export PATH="${DEVKITARM}/bin:${DEVKITPRO}/tools/bin:${PATH}"
+          arm-none-eabi-readelf -h -A Nexora.elf > Nexora-elf-report.txt
+          arm-none-eabi-objdump -d -S Nexora.elf > Nexora-disassembly.txt
+          printf 'int nexora_arch_probe(void) { return 6; }\n' > /tmp/nexora_arch_probe.c
+          arm-none-eabi-gcc -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft -c /tmp/nexora_arch_probe.c -o Nexora-arch-probe.o
+          arm-none-eabi-readelf -h -A Nexora-arch-probe.o > Nexora-probe-report.txt
+          find . -maxdepth 3 -type f -name '*.o' -print > Nexora-object-list.txt
+          : > Nexora-object-attributes.txt
+          while IFS= read -r object; do
+            echo "===== $object =====" >> Nexora-object-attributes.txt
+            arm-none-eabi-readelf -A "$object" >> Nexora-object-attributes.txt
+          done < Nexora-object-list.txt
+          arm-none-eabi-readelf -A "${DEVKITPRO}/libctru/lib/libctru.a" > Nexora-libctru-attributes.txt
+          : > Nexora-runtime-attributes.txt
+          for input in 3dsx_crt0.o crti.o crtbegin.o crtend.o crtn.o libgcc.a libc.a libg.a libm.a libsysbase.a; do
+            path=$(arm-none-eabi-gcc -print-file-name="$input")
+            echo "===== $path =====" >> Nexora-runtime-attributes.txt
+            if test -f "$path"; then arm-none-eabi-readelf -A "$path" >> Nexora-runtime-attributes.txt; else echo "NOT FOUND" >> Nexora-runtime-attributes.txt; fi
+          done
+          MULTIDIR=$(arm-none-eabi-gcc -march=armv6k -mfloat-abi=hard -print-multi-directory)
+          MULTILIB_GCC="${DEVKITARM}/lib/gcc/arm-none-eabi/$(arm-none-eabi-gcc -dumpversion)/${MULTIDIR}/libgcc.a"
+          echo "===== Exact selected multilib libgcc: ${MULTILIB_GCC} ====="
+          test -f "${MULTILIB_GCC}"
+          arm-none-eabi-nm -A "${MULTILIB_GCC}" | grep -E '__sync_synchronize_dmb|__sync_synchronize' > Nexora-libgcc-sync-symbols.txt || true
+          : > Nexora-libgcc-sync-members.txt
+          for member in _sync_dmb.o _sync_cp15dmb.o _sync_synchronize.o; do
+            echo "===== ${member} =====" >> Nexora-libgcc-sync-members.txt
+            arm-none-eabi-ar p "${MULTILIB_GCC}" "${member}" > "/tmp/${member}"
+            if test -s "/tmp/${member}"; then
+              arm-none-eabi-readelf -h -A "/tmp/${member}" >> Nexora-libgcc-sync-members.txt
+              arm-none-eabi-nm -a "/tmp/${member}" >> Nexora-libgcc-sync-members.txt
+              arm-none-eabi-objdump -d "/tmp/${member}" >> Nexora-libgcc-sync-members.txt
+            else
+              echo "MEMBER NOT FOUND" >> Nexora-libgcc-sync-members.txt
+            fi
+          done
+          cat Nexora-libgcc-sync-symbols.txt
+          cat Nexora-libgcc-sync-members.txt
+          test -s Nexora.elf
+          test -s Nexora-elf-report.txt
+          test -s Nexora-disassembly.txt
+          test -s Nexora-probe-report.txt
+          echo "===== Linked ELF attributes ====="
+          cat Nexora-elf-report.txt
+          echo "===== Standalone ARMv6K compiler probe ====="
+          cat Nexora-probe-report.txt
+          echo "===== Project object attributes ====="
+          cat Nexora-object-attributes.txt
+          echo "===== libctru attributes ====="
+          cat Nexora-libctru-attributes.txt
+          echo "===== startup/runtime library attributes ====="
+          cat Nexora-runtime-attributes.txt
+          echo "===== Compiler commands ====="
+          grep -E 'arm-none-eabi-gcc .* -c |arm-none-eabi-gcc .* -o .*Nexora.elf' Nexora-build.log || true
+      - name: Upload CIA and ARM diagnostics
         uses: actions/upload-artifact@v4
         with:
-          name: Nexora-CIA
-          path: Nexora.cia
+          name: Nexora-CIA-and-ARM-diagnostics
+          path: |
+            Nexora.cia
+            Nexora.elf
+            Nexora-link.map
+            Nexora.map
+            Nexora-elf-report.txt
+            Nexora-disassembly.txt
+            Nexora-build.log
+            Nexora-arch-probe.o
+            Nexora-probe-report.txt
+            Nexora-object-list.txt
+            Nexora-object-attributes.txt
+            Nexora-libctru-attributes.txt
+            Nexora-runtime-attributes.txt
+            Nexora-libgcc-sync-symbols.txt
+            Nexora-libgcc-sync-members.txt
           if-no-files-found: error
+      # Publish this one-time beta from the verified build commit.
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/beta-foundation' && github.event.head_commit.message == 'Publish Nexora v0.1.2-beta')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.2-beta
+          target_commitish: beta-foundation
+          name: Nexora v0.1.2-beta - hardware test
+          prerelease: true
+          generate_release_notes: true
+          files: Nexora.cia

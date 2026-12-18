@@ -1,0 +1,81 @@
+name: Validate Nexora backend schema
+
+on:
+  push:
+    branches: [main, beta-foundation]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  postgres-schema:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: nexora_test
+          POSTGRES_USER: nexora
+          POSTGRES_PASSWORD: nexora_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nexora -d nexora_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGDATABASE: nexora_test
+      PGUSER: nexora
+      PGPASSWORD: nexora_ci_password
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Check API server JavaScript syntax
+        run: node --check backend/src/server.js
+      - name: Check backend scheduler and package validator syntax
+        run: |
+          node --check backend/src/event-scheduler.js
+          node --check backend/src/nex-package.js
+      - name: Test NEX v1 package validator
+        run: node --test backend/tests/nex-package.test.js
+      - name: Apply base schema
+        run: psql -v ON_ERROR_STOP=1 -f backend/schema/001_initial.sql
+      - name: Apply Nintendo beta services migration
+        run: psql -v ON_ERROR_STOP=1 -f backend/schema/002_beta_services.sql
+      - name: Verify balanced NX transfer
+        run: psql -v ON_ERROR_STOP=1 -f backend/tests/ledger_smoke.sql
+      - name: Reject unbalanced NX transaction
+        run: |
+          if psql -v ON_ERROR_STOP=1 -c "
+            WITH tx AS (
+              INSERT INTO nx_transactions (idempotency_key, actor_id, reason)
+              VALUES ('ci-invalid-transfer-001',
+                      '00000000-0000-4000-8000-000000000001',
+                      'ci-negative-test')
+              RETURNING id
+            )
+            INSERT INTO nx_ledger_entries (transaction_id, user_id, delta_nx)
+            SELECT id, '00000000-0000-4000-8000-000000000001', -10 FROM tx;
+          "; then
+            echo 'ERROR: unbalanced transaction was accepted'
+            exit 1
+          else
+            echo 'PASS: unbalanced transaction was rejected'
+          fi
+      - name: Confirm rejected transaction rolled back
+        run: |
+          test "$(psql -Atc "SELECT balance_nx FROM nx_wallets WHERE user_id='00000000-0000-4000-8000-000000000001'")" = "875"

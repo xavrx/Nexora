@@ -71,7 +71,8 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
         }
         draw(0,-.6f,-43,5,.5f,5,0xffffcf65);
         // Player: stylized low-poly stick figure (head, torso, arms, legs).
-        draw(px,py+.62f,pz,.34f,.34f,.34f,0xffffd18a);\n        draw(px,py+.82f,pz,.38f,.16f,.38f,0xff4b2c20);draw(px,py+.72f,pz-.16f,.34f,.13f,.18f,0xff4b2c20);
+        draw(px,py+.62f,pz,.34f,.34f,.34f,0xffffd18a);
+        draw(px,py+.82f,pz,.38f,.16f,.38f,0xff4b2c20);draw(px,py+.72f,pz-.16f,.34f,.13f,.18f,0xff4b2c20);
         draw(px,py+.12f,pz,.36f,.62f,.25f,0xffe84b75);
         draw(px-.25f,py+.13f,pz,.15f,.52f,.15f,0xfff0b9a8);
         draw(px+.25f,py+.13f,pz,.15f,.52f,.15f,0xfff0b9a8);

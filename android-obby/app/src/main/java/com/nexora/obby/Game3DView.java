@@ -94,7 +94,8 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
         if(pz<-39){won=true;paused=true;move(0,0);}
         if(dead&&System.currentTimeMillis()-deadAt>850){dead=false;px=0;py=.60f;pz=Math.max(-34,5-progress*.48f);vy=0;}
     }
-    private void respawnAtCheckpoint(){int idx=Math.max(0,Math.min(9,Math.round((1f-(5-progress*.48f))/4.6f)));float center=(float)Math.sin(idx*1.18f)*1.5f;px=center+((idx==2||idx==5||idx==8)?1.12f:0f);py=.60f;pz=1-idx*4.6f;vy=0;}\n    private boolean isSupported(){ if(pz>=1.0f&&pz<=9.0f&&Math.abs(px)<=2.75f)return true; for(int i=0;i<10;i++){float z=1-i*4.6f,x=(float)Math.sin(i*1.18f)*1.5f;if(Math.abs(pz-z)<=1.72f&&Math.abs(px-x)<=1.55f)return true;} return pz<=-40.5f&&pz>=-45.5f&&Math.abs(px)<=2.75f;}
+    private void respawnAtCheckpoint(){int idx=Math.max(0,Math.min(9,Math.round((1f-(5-progress*.48f))/4.6f)));float center=(float)Math.sin(idx*1.18f)*1.5f;px=center+((idx==2||idx==5||idx==8)?1.12f:0f);py=.60f;pz=1-idx*4.6f;vy=0;}
+    private boolean isSupported(){ if(pz>=1.0f&&pz<=9.0f&&Math.abs(px)<=2.75f)return true; for(int i=0;i<10;i++){float z=1-i*4.6f,x=(float)Math.sin(i*1.18f)*1.5f;if(Math.abs(pz-z)<=1.72f&&Math.abs(px-x)<=1.55f)return true;} return pz<=-40.5f&&pz>=-45.5f&&Math.abs(px)<=2.75f;}
     private void die(){dead=true;deadAt=System.currentTimeMillis();move(0,0);}
     private void draw(float x,float y,float z,float sx,float sy,float sz,int color){
         Matrix.setIdentityM(model,0);Matrix.translateM(model,0,x,y,z);Matrix.scaleM(model,0,sx,sy,sz);Matrix.multiplyMM(mvp,0,vp,0,model,0);

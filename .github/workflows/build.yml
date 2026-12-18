@@ -145,6 +145,7 @@ jobs:
       - name: Generate diagnostic ELF reports
         run: |
           set -eu
+          export PATH="${DEVKITARM}/bin:${DEVKITPRO}/tools/bin:${PATH}"
           arm-none-eabi-readelf -h -A Nexora.elf > Nexora-elf-report.txt
           arm-none-eabi-objdump -d -S Nexora.elf > Nexora-disassembly.txt
           test -s Nexora.elf

@@ -58,7 +58,7 @@ jobs:
           command -v ctrtool
           test -f "${DEVKITARM}/3ds_rules"
       - name: Build executable
-        run: make
+        run: make NO_SMDH=1
       - name: Verify executable output
         run: test -s Nexora.elf
       - name: Generate icon and banner

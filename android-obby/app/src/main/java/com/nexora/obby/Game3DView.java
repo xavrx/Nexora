@@ -125,8 +125,8 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
         if(pz<-39){won=true;paused=true;move(0,0);}
     }
     private void respawnAtCheckpoint(){
-        if(gameMode==1){int idx=Math.max(0,Math.min(10,Math.round((5-pz)/4.5f)));px=0;py=.60f;pz=5-idx*4.5f;}
-        else {int idx=Math.max(0,Math.min(9,Math.round((1f-(5-progress*.48f))/4.6f)));float center=(float)Math.sin(idx*1.18f)*1.5f;px=center+((idx==2||idx==5||idx==8)?1.12f:0f);py=.60f;pz=1-idx*4.6f;}
+        if(gameMode==1){int idx=Math.max(1,Math.min(10,Math.round((5-pz)/4.5f)));px=0;py=.60f;pz=5-(idx-1)*4.5f;}
+        else {int idx=Math.max(0,Math.min(9,Math.round((1f-(5-progress*.48f))/4.6f)));float center=(float)Math.sin(idx*1.18f)*1.5f;px=center+((idx==2||idx==5||idx==7)?1.28f:0f);py=.60f;pz=1-idx*4.6f;}
         vy=0;jumpQueued=false;
     }
     private boolean isSupported(){

@@ -88,6 +88,7 @@ public class MainActivity extends Activity {
             fill(c,0xaa1e8c80);c.drawCircle(w*.88f,h*.79f,rad*.82f,p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(4);p.setColor(0xff8cf5df);c.drawCircle(w*.88f,h*.79f,rad*.82f,p);p.setStyle(Paint.Style.FILL);
             text(c,"↑",w*.88f-15,h*.80f+13,40,Color.WHITE);text(c,"SALTAR",w*.88f-36,h*.79f+rad*.98f,13,Color.WHITE);
             if(game.isDead()){panel(c,w*.37f,h*.39f,w*.63f,h*.59f,0xee172943);text(c,"¡OUCH!",w*.46f,h*.48f,25,0xffff8793);text(c,"Regenerando…",w*.42f,h*.54f,15,Color.WHITE);}
+            if(screen==1)postInvalidateDelayed(100);
         }
 
         @Override public boolean onTouchEvent(android.view.MotionEvent e){

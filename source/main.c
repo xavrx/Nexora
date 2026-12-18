@@ -6,11 +6,12 @@
 #include <string.h>
 #include <sys/stat.h>
 #include "net.h"
+#include "nexora/obby.h"
 #include <3ds/applets/swkbd.h>
 
 typedef enum {
     PAGE_HOME, PAGE_GAMES, PAGE_AVATAR, PAGE_FRIENDS, PAGE_SETTINGS,
-    PAGE_CREATOR, PAGE_EDITOR, PAGE_TEST, PAGE_ONLINE, PAGE_REVIEW, PAGE_DEV
+    PAGE_CREATOR, PAGE_EDITOR, PAGE_TEST, PAGE_ONLINE, PAGE_REVIEW, PAGE_DEV, PAGE_OBBY
 } Page;
 
 typedef enum { OBJ_PLAYER, OBJ_PLATFORM, OBJ_COIN, OBJ_ENEMY } ObjectType;
@@ -135,6 +136,7 @@ static const char *page_name(Page page) {
         case PAGE_ONLINE: return "Nexora Online";
         case PAGE_REVIEW: return "Submission review";
         case PAGE_DEV: return "Developer";
+        case PAGE_OBBY: return "Nexora Obby";
         default: return "Nexora";
     }
 }
@@ -143,6 +145,19 @@ static int clamp_int(int value, int low, int high) {
     if (value < low) return low;
     if (value > high) return high;
     return value;
+}
+
+static void obby_renderer_clear(void *user) {
+    (void)user;
+    consoleClear();
+}
+static void obby_renderer_cell(void *user, int x, int y, char glyph) {
+    (void)user;
+    printf("\x1b[%d;%dH%c", y + 1, x + 1, glyph);
+}
+static void obby_renderer_text(void *user, int x, int y, const char *value) {
+    (void)user;
+    if (value) printf("\x1b[%d;%dH%s", y + 1, x + 1, value);
 }
 
 int main(void) {
@@ -182,6 +197,9 @@ int main(void) {
     char draft_title[48] = "My Nexora Game";
     bool local_checks_passed = false;
     char editor_status[48] = "Scene ready";
+    NexoraObbyState obby_state;
+    bool obby_active = false;
+    NexoraGameRenderer obby_renderer = { obby_renderer_clear, obby_renderer_cell, obby_renderer_text, NULL };
 
     while (aptMainLoop()) {
         hidScanInput();
@@ -226,7 +244,28 @@ int main(void) {
                 jump_frames--;
                 if (jump_frames == 0) jumping = false;
             }
+            if (kDown & KEY_Y) {
+                obby_active = NEXORA_OBBY_MODULE.start(&obby_state, sizeof(obby_state));
+                if (obby_active) page = PAGE_OBBY;
+            }
             if (kDown & KEY_B) page = PAGE_HOME;
+        } else if (page == PAGE_OBBY) {
+            circlePosition circle;
+            NexoraGameInput input = {0};
+            hidCircleRead(&circle);
+            if (kHeld & KEY_LEFT) input.buttons |= NEXORA_INPUT_LEFT;
+            if (kHeld & KEY_RIGHT) input.buttons |= NEXORA_INPUT_RIGHT;
+            if (kDown & KEY_A) input.buttons |= NEXORA_INPUT_JUMP;
+            if (kDown & KEY_B) input.buttons |= NEXORA_INPUT_BACK;
+            input.analog_x = circle.dx;
+            input.analog_y = circle.dy;
+            if (circle.dx < -60) input.buttons |= NEXORA_INPUT_LEFT;
+            if (circle.dx > 60) input.buttons |= NEXORA_INPUT_RIGHT;
+            if (input.buttons & NEXORA_INPUT_BACK) {
+                if (obby_active) NEXORA_OBBY_MODULE.stop(&obby_state);
+                obby_active = false;
+                page = PAGE_GAMES;
+            } else if (obby_active) NEXORA_OBBY_MODULE.update(&obby_state, &input);
         } else if (page == PAGE_EDITOR) {
             if (scene_count == 0) editor_default_scene();
             if (kDown & KEY_LEFT) scene_objects[selected_object].x = clamp_int(scene_objects[selected_object].x - 1, 1, 38);
@@ -404,8 +443,11 @@ int main(void) {
                 printf("\x1b[11;1HBalance: %lu NX", (unsigned long)nx_balance);
             printf("\x1b[14;1HLocal test only; no online wallet access.");
             printf("\x1b[17;1H[B] Back to Home");
+        } else if (page == PAGE_OBBY) {
+            if (obby_active) NEXORA_OBBY_MODULE.draw(&obby_state, &obby_renderer);
         } else if (page == PAGE_GAMES) {
             printf("\x1b[5;1HPlayable prototype: Circle Pad movement");
+            printf("\x1b[4;1H[Y] Launch Nexora Obby");
             printf("\x1b[6;1H+---------------------------------------+");
             for (int row = 0; row < 13; row++) {
                 printf("\x1b[%d;1H|", 7 + row);
@@ -494,6 +536,7 @@ int main(void) {
         gspWaitForVBlank();
     }
 
+    if (obby_active) NEXORA_OBBY_MODULE.stop(&obby_state);
     if (signed_in) nexora_api_logout(session_token);
     nexora_net_exit();
     gfxExit();

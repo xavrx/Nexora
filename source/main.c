@@ -173,6 +173,7 @@ int main(void) {
 
     // Creator workflow preview: draft -> local checks -> review result.
     unsigned int selected_genre = 0;
+    char draft_title[48] = "My Nexora Game";
     bool local_checks_passed = false;
 
     while (aptMainLoop()) {
@@ -355,8 +356,16 @@ int main(void) {
             if (kDown & KEY_RIGHT)
                 selected_genre = (selected_genre + 1) % GENRE_COUNT;
             if (kDown & KEY_X) page = PAGE_EDITOR;
+            if (kDown & KEY_Y) {
+                SwkbdState keyboard;
+                swkbdInit(&keyboard, SWKBD_TYPE_NORMAL, 2, 47);
+                swkbdSetHintText(&keyboard, "Enter your game title");
+                char edited_title[48] = {0};
+                if (swkbdInputText(&keyboard, edited_title, sizeof(edited_title)) == SWKBD_BUTTON_RIGHT && edited_title[0])
+                    snprintf(draft_title, sizeof(draft_title), "%s", edited_title);
+            }
             if (kDown & KEY_A) {
-                local_checks_passed = true;
+                local_checks_passed = draft_title[0] != 0 && scene_count > 0 && editor_save();
                 page = PAGE_REVIEW;
             }
             if (kDown & KEY_B) page = PAGE_HOME;

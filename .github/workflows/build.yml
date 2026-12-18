@@ -161,6 +161,12 @@ jobs:
             arm-none-eabi-readelf -A "$object" >> Nexora-object-attributes.txt
           done < Nexora-object-list.txt
           arm-none-eabi-readelf -A "${DEVKITPRO}/libctru/lib/libctru.a" > Nexora-libctru-attributes.txt
+          : > Nexora-runtime-attributes.txt
+          for input in 3dsx_crt0.o crti.o crtbegin.o crtend.o crtn.o libgcc.a libc.a libg.a libm.a libsysbase.a; do
+            path=$(arm-none-eabi-gcc -print-file-name="$input")
+            echo "===== $path =====" >> Nexora-runtime-attributes.txt
+            if test -f "$path"; then arm-none-eabi-readelf -A "$path" >> Nexora-runtime-attributes.txt; else echo "NOT FOUND" >> Nexora-runtime-attributes.txt; fi
+          done
           test -s Nexora.elf
           test -s Nexora-elf-report.txt
           test -s Nexora-disassembly.txt
@@ -173,6 +179,8 @@ jobs:
           cat Nexora-object-attributes.txt
           echo "===== libctru attributes ====="
           cat Nexora-libctru-attributes.txt
+          echo "===== startup/runtime library attributes ====="
+          cat Nexora-runtime-attributes.txt
           echo "===== Compiler commands ====="
           grep -E 'arm-none-eabi-gcc .* -c |arm-none-eabi-gcc .* -o .*Nexora.elf' Nexora-build.log || true
       - name: Upload CIA and ARM diagnostics
@@ -192,6 +200,7 @@ jobs:
             Nexora-object-list.txt
             Nexora-object-attributes.txt
             Nexora-libctru-attributes.txt
+            Nexora-runtime-attributes.txt
           if-no-files-found: error
       # Only explicit version tags create public test releases.
       - name: Publish GitHub Release

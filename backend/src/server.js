@@ -139,7 +139,9 @@ app.post("/api/v1/creator/drafts/:id/submit",{preHandler:auth},async req=>{
     const d=await c.query("SELECT id FROM creator_drafts WHERE id=$1 AND creator_id=$2 FOR UPDATE",[req.params.id,req.account.id]); if(!d.rowCount) error(404,"DRAFT_NOT_FOUND","Draft not found.");
     const v=(await c.query("SELECT COALESCE(MAX(version),0)+1 AS n FROM submissions WHERE draft_id=$1",[req.params.id])).rows[0].n;
     const s=await c.query("INSERT INTO submissions(draft_id,creator_id,version,package_sha256,package_bytes,package_object_key,state) VALUES($1,$2,$3,$4,$5,$6,'uploaded') RETURNING *",[req.params.id,req.account.id,v,sha,data.length,intent.object_key]);
-    await c.query("UPDATE creator_upload_intents SET consumed_at=now() WHERE id=$1",[id]); await c.query("COMMIT"); return {submission:s.rows[0],package_sha256:sha};
+    const consumed=await c.query("UPDATE creator_upload_intents SET consumed_at=now() WHERE id=$1 AND consumed_at IS NULL AND expires_at>now() RETURNING id",[id]);
+    if(!consumed.rowCount) error(409,"UPLOAD_ALREADY_CONSUMED","This upload has already been submitted.");
+    await c.query("COMMIT"); return {submission:s.rows[0],package_sha256:sha};
   } catch(e) { await c.query("ROLLBACK"); throw e; } finally { c.release(); }
 });
 app.get("/api/v1/creator/submissions",{preHandler:auth},async req=>{

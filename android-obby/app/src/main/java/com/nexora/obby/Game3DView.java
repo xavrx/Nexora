@@ -83,6 +83,7 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
         for(int i=0;i<12;i++){float z=-i*7f-4;draw(-6.2f,1.1f,z,2.0f,2.2f,2.0f,0xff397b68);draw(6.2f,1.6f,z,2.3f,3.2f,2.3f,0xff397b68);draw(-8.0f,2.2f,z-2,2.8f,4.4f,2.8f,0xff5b9b80);draw(8.0f,2.4f,z-2,3.0f,4.8f,3.0f,0xff5b9b80);}
     }
     private void update(float dt){
+        if(dead){if(System.currentTimeMillis()-deadAt>850){dead=false;px=0;py=.60f;pz=Math.max(-34,5-progress*.48f);vy=0;}return;}
         px+=moveX*4.0f*dt;pz+=moveY*4.4f*dt;
         px=Math.max(-2.8f,Math.min(2.8f,px));
         vy-=18f*dt;py+=vy*dt;

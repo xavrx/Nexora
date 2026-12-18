@@ -79,6 +79,7 @@ AccessControlInfo:
     - http:C
     - ssl:C
     - soc:U
+  HandleTableSize      : 0x200
   IdealProcessor        : 0
   AffinityMask          : 1
   Priority              : 0x30

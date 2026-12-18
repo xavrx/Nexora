@@ -47,3 +47,5 @@ jobs:
 # Rebuild Nexus shop, Crystal Hunt and movement update
 
 # Rebuild after removing duplicate player rotation field
+
+# Rebuild Nexora APK after HUD camera-lock fix

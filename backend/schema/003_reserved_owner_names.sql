@@ -5,4 +5,4 @@ ALTER TABLE users
   CHECK (
     role = 'administrator'
     OR lower(regexp_replace(username, '[^a-zA-Z0-9]', '', 'g')) NOT LIKE '%xavrx%'
-  );
+  ) NOT VALID;

@@ -71,6 +71,9 @@ Nexora is under active development. The repository contains a working foundation
 | Component | Current status |
 |---|---|
 | Native Nintendo application | Early client prototype |
+| Android obby prototype | Experimental Android client on `android-apk-build` |
+| Android account gate | Registration/login UI; server session token encrypted with Android Keystore; backend URL and live service still required |
+| Android graphics settings | Low, Medium and High profiles; selection saved locally |
 | Android obby prototype (`android-apk-build`) | Separate experimental build; APK verification pending |
 | Android graphics settings | Low, Medium and High profiles; selection is saved locally |
 | 2D game runtime | Playable local prototype |

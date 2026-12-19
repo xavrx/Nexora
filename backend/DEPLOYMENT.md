@@ -58,7 +58,7 @@ After deployment, request `GET /health` over the public HTTPS URL. A healthy res
 
 ## Owner account bootstrap
 
-Only after the production database is initialized, run the private bootstrap script from a trusted operator environment with `DATABASE_URL`, `NEXORA_OWNER_EMAIL`, and `NEXORA_OWNER_PASSWORD` set as private environment variables. Use `npm run create-owner` from this directory. Never put the owner password in GitHub, app code, Actions logs, or chat.
+Only after the production database is initialized, run the private bootstrap script from a trusted operator environment with `DATABASE_URL`, `NEXORA_OWNER_EMAIL`, and `NEXORA_OWNER_PASSWORD` set as private environment variables. The Docker image includes the script; run it as a one-off container with a restricted env file, for example `docker run --rm --env-file /secure/path/nexora-owner.env nexora-api:beta npm run create-owner`. Alternatively, run `npm install` and `npm run create-owner` from this directory on a trusted operator machine. Never put the owner password in GitHub, app code, Actions logs, or chat.
 
 ## Important: local Compose is development-only
 

@@ -367,8 +367,8 @@ app.post("/api/v1/economy/transfers",{preHandler:auth},async req=>{
     await c.query("ROLLBACK");
     if(e.code==="23505") {
       const replay=await pool.query(
-        "SELECT t.id,e.delta_nx FROM nx_transactions t JOIN nx_ledger_entries e ON e.transaction_id=t.id AND e.user_id=t.related_object_id WHERE t.idempotency_key=$1 AND t.actor_id=$2 AND t.reason='player_transfer' AND t.related_object_id=$3",
-        [key,req.account.id,target]
+        "SELECT t.id,e.delta_nx,u.username FROM nx_transactions t JOIN users u ON u.id=t.related_object_id JOIN nx_ledger_entries e ON e.transaction_id=t.id AND e.user_id=u.id WHERE t.idempotency_key=$1 AND t.actor_id=$2 AND t.reason='player_transfer' AND lower(u.username)=lower($3)",
+        [key,req.account.id,b.recipient.trim()]
       );
       if(replay.rowCount && Number(replay.rows[0].delta_nx)===b.amount)
         return {ok:true,replayed:true,amount_nx:b.amount,recipient:b.recipient,audit_transaction_id:replay.rows[0].id};

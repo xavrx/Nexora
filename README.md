@@ -62,7 +62,7 @@ The first target is the Nintendo 3DS family:
 - New Nintendo 3DS XL
 - New Nintendo 2DS XL
 
-The project is being developed around the console's controls and homebrew environment. Android and Windows are not part of the current beta scope.
+The primary Nexora platform remains focused on the Nintendo 3DS family. A separate experimental Android build is maintained on the `android-apk-build` branch; it is not yet feature-equivalent to the Nintendo client. Windows is not part of the current beta scope.
 
 ## Current development status
 
@@ -71,6 +71,8 @@ Nexora is under active development. The repository contains a working foundation
 | Component | Current status |
 |---|---|
 | Native Nintendo application | Early client prototype |
+| Android obby prototype (`android-apk-build`) | Separate experimental build; APK verification pending |
+| Android graphics settings | Low, Medium and High profiles; selection is saved locally |
 | 2D game runtime | Playable local prototype |
 | Creator Studio | Early local scene editor |
 | NEX game format | Versions 1 and 2 documented and validated server-side |
@@ -125,7 +127,7 @@ Nexora aims to review games based on technical validity, security, community rul
 
 ## Building and releases
 
-GitHub Actions contains workflows for the Nintendo CIA build and backend validation. A downloadable CIA will only be announced when the build workflow succeeds and the resulting artifact has been checked.
+GitHub Actions contains workflows for the Nintendo CIA build, Android APK build and backend validation. Android development is isolated on the `android-apk-build` branch; it does not change `main`. A downloadable APK will only be announced after its workflow succeeds and the artifact is checked. A downloadable CIA will only be announced when its build workflow succeeds and the resulting artifact has been checked.
 
 **Public CIA downloads are temporarily paused** after a reported runtime crash in v0.1.0-beta. Do not install or redistribute that build. New releases will resume only after the runtime issue is corrected and a CIA is tested on real Nintendo 3DS-family hardware.
 

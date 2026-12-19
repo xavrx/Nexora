@@ -345,6 +345,15 @@ app.post("/api/v1/economy/transfers",{preHandler:auth},async req=>{
     if(!u.rowCount) error(404,"RECIPIENT_NOT_FOUND","Recipient not found.");
     const target=u.rows[0].id;
     if(target===req.account.id) error(400,"SELF_TRANSFER","You cannot donate Nexus to yourself.");
+    const replay=await c.query(
+      "SELECT t.id,e.delta_nx FROM nx_transactions t JOIN nx_ledger_entries e ON e.transaction_id=t.id AND e.user_id=$3 WHERE t.idempotency_key=$1 AND t.actor_id=$2 AND t.reason='player_transfer' AND t.related_object_id=$3",
+      [key,req.account.id,target]
+    );
+    if(replay.rowCount){
+      if(Number(replay.rows[0].delta_nx)!==b.amount) error(409,"IDEMPOTENCY_REPLAY","This Idempotency-Key was already used for a different amount.");
+      await c.query("COMMIT");
+      return {ok:true,replayed:true,amount_nx:b.amount,recipient:u.rows[0].username,audit_transaction_id:replay.rows[0].id};
+    }
     const ids=[req.account.id,target].sort();
     const w=await c.query("SELECT user_id,balance_nx,is_infinite FROM nx_wallets WHERE user_id=ANY($1::uuid[]) ORDER BY user_id FOR UPDATE",[ids]);
     if(w.rowCount!==2) error(409,"WALLET_UNAVAILABLE","Wallet is unavailable.");
@@ -356,7 +365,15 @@ app.post("/api/v1/economy/transfers",{preHandler:auth},async req=>{
     return {ok:true,amount_nx:b.amount,recipient:u.rows[0].username,audit_transaction_id:tx.rows[0].id};
   } catch(e) {
     await c.query("ROLLBACK");
-    if(e.code==="23505") error(409,"IDEMPOTENCY_REPLAY","This Idempotency-Key has already been used.");
+    if(e.code==="23505") {
+      const replay=await pool.query(
+        "SELECT t.id,e.delta_nx FROM nx_transactions t JOIN nx_ledger_entries e ON e.transaction_id=t.id AND e.user_id=t.related_object_id WHERE t.idempotency_key=$1 AND t.actor_id=$2 AND t.reason='player_transfer' AND t.related_object_id=$3",
+        [key,req.account.id,target]
+      );
+      if(replay.rowCount && Number(replay.rows[0].delta_nx)===b.amount)
+        return {ok:true,replayed:true,amount_nx:b.amount,recipient:b.recipient,audit_transaction_id:replay.rows[0].id};
+      error(409,"IDEMPOTENCY_REPLAY","This Idempotency-Key has already been used.");
+    }
     throw e;
   } finally { c.release(); }
 });

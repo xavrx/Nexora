@@ -134,7 +134,7 @@ public class MainActivity extends Activity {
 
         @Override protected void onDraw(Canvas c){
             super.onDraw(c); float w=getWidth(),h=getHeight();
-            if(screen==1&&game.isWon()){if(!rewardApplied){tokens+=5+(game.getMode()==5?game.getCrystalCount():0);wallet.edit().putInt("tokens",tokens).apply();rewardApplied=true;}screen=4;}
+            if(screen==1&&game.isWon()){rewardApplied=true;screen=4;}
             if(screen==0){
                 fill(c,0xff101a32);c.drawRect(0,0,w,h,p);
                 fill(c,0xff1d3b59);for(int i=0;i<10;i++)c.drawCircle((i*193+40)%((int)w),h*.58f+(i%2)*35,74,p);
@@ -199,7 +199,7 @@ public class MainActivity extends Activity {
             if(screen==4){
                 fill(c,0x9906111f);c.drawRect(0,0,w,h,p);panel(c,w*.28f,h*.28f,w*.72f,h*.72f,0xff172943);panel(c,18,18,132,112,0xbb10233d);text(c,"☰",51,79,43,Color.WHITE);
                 text(c,"¡HAS GANADO!",w*.36f,h*.40f,34,0xff8cf5df);
-                text(c,"Recompensa: +5 Nexus",w*.34f,h*.51f,23,0xffffdf80);
+                text(c,"Completar juegos no entrega Nexus",w*.29f,h*.51f,21,0xffffdf80);
                 text(c,"Saldo: "+tokens+" Nexus",w*.40f,h*.60f,19,Color.WHITE);
                 text(c,"Abre el menú ☰ para continuar",w*.34f,h*.69f,16,0xffc4d5e8);return;
             }

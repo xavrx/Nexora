@@ -316,7 +316,7 @@ app.post("/api/v1/marketplace/assets/:id/purchase",{preHandler:auth},async req=>
     const owned=await c.query("SELECT id FROM marketplace_purchases WHERE buyer_id=$1 AND asset_id=$2",[req.account.id,a.id]);
     if(owned.rowCount){await c.query("COMMIT");return {owned:true,already_purchased:true};}
     const ids=[req.account.id,a.creator_id].sort();
-    const wallets=await c.query("SELECT user_id,balance_nx FROM nx_wallets WHERE user_id=ANY($1::uuid[]) ORDER BY user_id FOR UPDATE",[ids]);
+    const wallets=await c.query("SELECT user_id,balance_nx,is_infinite FROM nx_wallets WHERE user_id=ANY($1::uuid[]) ORDER BY user_id FOR UPDATE",[ids]);
     if(wallets.rowCount!==2)error(409,"WALLET_UNAVAILABLE","Wallet unavailable.");
     const buyer=wallets.rows.find(x=>x.user_id===req.account.id);
     if(!buyer.is_infinite && Number(buyer.balance_nx)<Number(a.price_nx))error(409,"INSUFFICIENT_NX","Not enough NX.");

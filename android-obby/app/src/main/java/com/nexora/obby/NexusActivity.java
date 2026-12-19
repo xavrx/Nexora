@@ -18,7 +18,7 @@ public class NexusActivity extends Activity {
     private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
     private LinearLayout root;
     private TextView balance, status, history;
-    private String base, token;
+    private String base, token;\n    private android.content.SharedPreferences accountPrefs;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -61,7 +61,7 @@ public class NexusActivity extends Activity {
                 JSONObject result=request(base+"/api/v1/economy/wallet","GET",null);
                 JSONObject wallet=result.optJSONObject("wallet");
                 boolean infinite=wallet!=null&&wallet.optBoolean("is_infinite",false);
-                String amount=infinite?"∞ ILIMITADOS":(wallet==null?"0":wallet.optString("balance_nx","0"));
+                String amount=infinite?"∞":(wallet==null?"0":wallet.optString("balance_nx","0"));
                 JSONArray entries=result.optJSONArray("recent_entries");
                 StringBuilder list=new StringBuilder();
                 if(entries!=null)for(int i=0;i<entries.length();i++){
@@ -93,12 +93,12 @@ public class NexusActivity extends Activity {
         dialog.show();
     }
 
-    private JSONObject request(String address,String method,JSONObject body)throws Exception{
+    private JSONObject request(String address,String method,JSONObject body)throws Exception{return request(address,method,body,UUID.randomUUID().toString());}\n    private JSONObject request(String address,String method,JSONObject body,String idempotencyKey)throws Exception{
         HttpURLConnection c=(HttpURLConnection)new URL(address).openConnection();
         try{
             c.setRequestMethod(method);c.setConnectTimeout(12000);c.setReadTimeout(12000);
             c.setRequestProperty("Accept","application/json");c.setRequestProperty("Authorization","Bearer "+token);
-            if(body!=null){c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json; charset=utf-8");c.setRequestProperty("Idempotency-Key",UUID.randomUUID().toString());try(OutputStream out=c.getOutputStream()){out.write(body.toString().getBytes(StandardCharsets.UTF_8));}}
+            if(body!=null){c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json; charset=utf-8");c.setRequestProperty("Idempotency-Key",idempotencyKey);try(OutputStream out=c.getOutputStream()){out.write(body.toString().getBytes(StandardCharsets.UTF_8));}}
             int code=c.getResponseCode();InputStream stream=code>=200&&code<300?c.getInputStream():c.getErrorStream();
             ByteArrayOutputStream bytes=new ByteArrayOutputStream();if(stream!=null){byte[] buf=new byte[4096];int n;while((n=stream.read(buf))!=-1)bytes.write(buf,0,n);}
             JSONObject json=bytes.size()==0?new JSONObject():new JSONObject(bytes.toString("UTF-8"));

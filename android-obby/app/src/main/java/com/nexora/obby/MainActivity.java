@@ -44,7 +44,9 @@ public class MainActivity extends Activity {
         private boolean sprintToggle;
         private boolean cameraLocked;
         private final android.content.SharedPreferences wallet;
-        HudView(Activity c, Game3DView g) { super(c); game=g; wallet=c.getSharedPreferences("nexus_wallet",android.content.Context.MODE_PRIVATE); tokens=wallet.getInt("tokens",0); selectedSkin=wallet.getInt("skin",0); selectedHair=wallet.getInt("hair",0);selectedPants=wallet.getInt("pants",0);selectedShoes=wallet.getInt("shoes",0);game.setSkin(selectedSkin);game.setHair(selectedHair);game.setPants(selectedPants);game.setShoes(selectedShoes); setLayerType(View.LAYER_TYPE_SOFTWARE,null); }
+        private final android.content.SharedPreferences settings;
+        private int graphicsQuality=1;
+        HudView(Activity c, Game3DView g) { super(c); game=g; wallet=c.getSharedPreferences("nexus_wallet",android.content.Context.MODE_PRIVATE); settings=c.getSharedPreferences("nexora_settings",android.content.Context.MODE_PRIVATE); graphicsQuality=settings.getInt("graphics_quality",1); game.setGraphicsQuality(graphicsQuality); tokens=wallet.getInt("tokens",0); selectedSkin=wallet.getInt("skin",0); selectedHair=wallet.getInt("hair",0);selectedPants=wallet.getInt("pants",0);selectedShoes=wallet.getInt("shoes",0);game.setSkin(selectedSkin);game.setHair(selectedHair);game.setPants(selectedPants);game.setShoes(selectedShoes); setLayerType(View.LAYER_TYPE_SOFTWARE,null); }
 
         private void fill(Canvas c,int color){p.setColor(color);p.setStyle(Paint.Style.FILL);}
         private void text(Canvas c,String s,float x,float y,float size,int color){fill(c,color);p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));p.setTextSize(size);c.drawText(s,x,y,p);}
@@ -64,6 +66,25 @@ public class MainActivity extends Activity {
                 int[] colors={0xff28b99e,0xffff7048,0xff62a8ef,0xffaa65dc,0xff16c7a5,0xff398f9a};
                 for(int i=0;i<6;i++){int col=i%2,row=i/2;float l=col==0?w*.045f:w*.515f,r=col==0?w*.485f:w*.955f,t=h*(.19f+row*.205f),b=t+h*.18f;panel(c,l,t,r,b,0xdd203752);fill(c,colors[i]);c.drawRoundRect(l+14,t+12,l+w*.075f,b-12,18,18,p);text(c,names[i],l+w*.10f,t+h*.085f,Math.min(25,w*.032f),Color.WHITE);text(c,desc[i],l+w*.10f,t+h*.135f,Math.min(17,w*.021f),0xffc6d9ed);}
                 button(c,"PERSONALIZAR PERSONAJE",w*.31f,h*.82f,w*.69f,h*.92f);text(c,"NEXUS: "+tokens,w*.06f,h*.96f,20,0xffffdf80);
+                button(c,"AJUSTES",w*.79f,h*.045f,w*.96f,h*.14f);
+                return;
+            }
+            if(screen==6){
+                fill(c,0xff101a32);c.drawRect(0,0,w,h,p);
+                text(c,"CONFIGURACIÓN",w*.29f,h*.15f,Math.min(48,w*.06f),Color.WHITE);
+                text(c,"CALIDAD GRÁFICA",w*.12f,h*.31f,24,0xff8cf5df);
+                String[] levels={"BAJO","MEDIO","ALTO"};
+                String[] details={"Máximo rendimiento","Equilibrado","Más distancia y detalles"};
+                for(int i=0;i<3;i++){
+                    float l=w*(.10f+i*.275f),r=l+w*.25f;
+                    panel(c,l,h*.39f,r,h*.68f,graphicsQuality==i?0xff287d83:0xff203752);
+                    p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);p.setColor(graphicsQuality==i?0xff8cf5df:0xff496783);c.drawRoundRect(l,h*.39f,r,h*.68f,22,22,p);p.setStyle(Paint.Style.FILL);
+                    text(c,levels[i],l+w*.075f,h*.51f,26,Color.WHITE);
+                    text(c,details[i],l+w*.025f,h*.59f,Math.min(15,w*.018f),0xffc6d9ed);
+                    if(graphicsQuality==i)text(c,"ACTIVO",l+w*.075f,h*.64f,14,0xffffdf80);
+                }
+                text(c,"La selección se guarda automáticamente.",w*.29f,h*.77f,18,0xffc6d9ed);
+                button(c,"VOLVER",w*.39f,h*.85f,w*.61f,h*.95f);
                 return;
             }
             if(screen==5){fill(c,0xff101a32);c.drawRect(0,0,w,h,p);text(c,"TALLER DE PERSONAJE",w*.24f,h*.11f,Math.min(44,w*.055f),Color.WHITE);text(c,"Elige un estilo para cada parte",w*.30f,h*.18f,22,0xff8cf5df);String[] cats={"SKIN","PELO","PANTALÓN","ZAPATILLAS"};String[][] opts={{"Clásica","Roja","Azul","Verde"},{"Corto","Picos","Largo","Bob","Rizado","Cola","Flequillo","Moño"},{"Azul","Negro","Marrón","Verde","Morado"},{"Azul","Blancas","Rosa","Negras","Dorada"}};int[] vals={selectedSkin,selectedHair,selectedPants,selectedShoes};for(int row=0;row<4;row++){float yy=h*(.29f+row*.145f);panel(c,w*.045f,yy-38,w*.955f,yy+34,0xff203752);text(c,cats[row],w*.075f,yy+8,20,0xff8cf5df);for(int j=0;j<opts[row].length;j++){float xx=w*(row==1?.31f+j*.075f:.35f+j*.115f);boolean owned=row==0||j==0||wallet.getInt("owned_"+row+"_"+j,0)==1;if(j==vals[row])panel(c,xx-30,yy-24,xx+34,yy+20,0xff287d83);text(c,opts[row][j],xx-30,yy-2,row==1?14:15,owned?Color.WHITE:0xffffc66b);text(c,owned?"OK":(j*5+5)+" Nexus",xx-25,yy+19,12,owned?0xff8cf5df:0xffffdf80);}}button(c,"VOLVER",w*.39f,h*.87f,w*.61f,h*.96f);return;}
@@ -77,10 +98,11 @@ public class MainActivity extends Activity {
                     text(c,"1 jugador en esta partida",w*.34f,h*.46f,19,0xffc4d5e8);
                     button(c,"VOLVER",w*.34f,h*.54f,w*.66f,h*.82f);
                 } else {
-                    button(c,"REANUDAR",w*.31f,h*.27f,w*.69f,h*.39f);
-                    button(c,"REGENERAR",w*.31f,h*.43f,w*.69f,h*.55f);
-                    button(c,"JUGADORES",w*.31f,h*.59f,w*.69f,h*.71f);
-                    button(c,"SALIR AL MENÚ",w*.31f,h*.75f,w*.69f,h*.87f);
+                    button(c,"REANUDAR",w*.31f,h*.23f,w*.69f,h*.34f);
+                    button(c,"REGENERAR",w*.31f,h*.37f,w*.69f,h*.48f);
+                    button(c,"JUGADORES",w*.31f,h*.51f,w*.69f,h*.62f);
+                    button(c,"AJUSTES",w*.31f,h*.65f,w*.69f,h*.76f);
+                    button(c,"SALIR AL MENÚ",w*.31f,h*.79f,w*.69f,h*.90f);
                 }
                 return;
             }
@@ -114,14 +136,26 @@ public class MainActivity extends Activity {
             float x=e.getX(index),y=e.getY(index);
             if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN){
                 if(screen==0&&action==MotionEvent.ACTION_DOWN){
+                    if(x>w*.75f&&y<h*.16f){screen=6;invalidate();return true;}
                     if(y>h*.81f){screen=5;invalidate();return true;}int col=x<w*.5f?0:1;int row=y<h*.39f?0:(y<h*.595f?1:2);int mode=row*2+col;game.setMode(mode);screen=1;rewardApplied=false;game.startGame();invalidate();return true;
                 }
                 if(action==MotionEvent.ACTION_DOWN&&screen==5){if(y>h*.84f){screen=0;}else{int row=Math.max(0,Math.min(3,(int)((y/h-.22f)/.145f)));int chosen=row==1?Math.max(0,Math.min(7,(int)((x/w-.28f)/.075f))):Math.max(0,Math.min(4,(int)((x/w-.315f)/.115f)));if(row==0){selectedSkin=Math.min(3,chosen);wallet.edit().putInt("skin",selectedSkin).apply();game.setSkin(selectedSkin);}else{int cost=chosen*5+5;boolean owned=chosen==0||wallet.getInt("owned_"+row+"_"+chosen,0)==1;if(!owned&&tokens>=cost){tokens-=cost;wallet.edit().putInt("tokens",tokens).putInt("owned_"+row+"_"+chosen,1).apply();owned=true;}if(owned){if(row==1){selectedHair=chosen;wallet.edit().putInt("hair",chosen).apply();game.setHair(chosen);}else if(row==2){selectedPants=chosen;wallet.edit().putInt("pants",chosen).apply();game.setPants(chosen);}else{selectedShoes=chosen;wallet.edit().putInt("shoes",chosen).apply();game.setShoes(chosen);}}}}invalidate();return true;}
                 if(action==MotionEvent.ACTION_DOWN&&screen==2){
-                    if(y>h*.25f&&y<h*.41f){screen=1;game.setPaused(false);}
-                    else if(y>h*.42f&&y<h*.57f){game.regenerate();screen=1;game.setPaused(false);}
-                    else if(y>h*.58f&&y<h*.73f){screen=3;}
-                    else if(y>h*.74f){screen=0;game.setPaused(true);}
+                    if(y>h*.22f&&y<h*.35f){screen=1;game.setPaused(false);}
+                    else if(y>h*.36f&&y<h*.49f){game.regenerate();screen=1;game.setPaused(false);}
+                    else if(y>h*.50f&&y<h*.63f){screen=3;}
+                    else if(y>h*.64f&&y<h*.77f){screen=6;}
+                    else if(y>h*.78f){screen=0;game.setPaused(true);}
+                    invalidate();return true;
+                }
+                if(action==MotionEvent.ACTION_DOWN&&screen==6){
+                    if(y>h*.84f){screen=0; if(game.startedForHud()){} }
+                    else if(y>h*.36f&&y<h*.71f){
+                        int selected=x<w*.36f?0:(x<w*.64f?1:2);
+                        graphicsQuality=selected;
+                        settings.edit().putInt("graphics_quality",graphicsQuality).apply();
+                        game.setGraphicsQuality(graphicsQuality);
+                    }
                     invalidate();return true;
                 }
                 if(action==MotionEvent.ACTION_DOWN&&screen==3){screen=2;invalidate();return true;}

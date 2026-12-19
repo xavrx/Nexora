@@ -47,6 +47,13 @@ public class MainActivity extends Activity {
         private final android.content.SharedPreferences settings;
         private int graphicsQuality=1;
         private int settingsReturnScreen=0;
+        private int secretLogoTaps=0;
+        private long secretTapWindow=0L;
+        private boolean isOwnerAdmin() {
+            android.content.SharedPreferences account=getContext().getSharedPreferences("nexora_account",android.content.Context.MODE_PRIVATE);
+            return "xavrx".equalsIgnoreCase(account.getString("account_username",""))
+                    && "administrator".equals(account.getString("account_role","player"));
+        }
         HudView(Activity c, Game3DView g) { super(c); game=g; wallet=c.getSharedPreferences("nexus_wallet",android.content.Context.MODE_PRIVATE); settings=c.getSharedPreferences("nexora_settings",android.content.Context.MODE_PRIVATE); graphicsQuality=settings.getInt("graphics_quality",1); game.setGraphicsQuality(graphicsQuality); tokens=wallet.getInt("tokens",0); selectedSkin=wallet.getInt("skin",0); selectedHair=wallet.getInt("hair",0);selectedPants=wallet.getInt("pants",0);selectedShoes=wallet.getInt("shoes",0);game.setSkin(selectedSkin);game.setHair(selectedHair);game.setPants(selectedPants);game.setShoes(selectedShoes); setLayerType(View.LAYER_TYPE_SOFTWARE,null); }
 
         private void fill(Canvas c,int color){p.setColor(color);p.setStyle(Paint.Style.FILL);}
@@ -86,6 +93,16 @@ public class MainActivity extends Activity {
                 }
                 text(c,"La selección se guarda automáticamente.",w*.29f,h*.77f,18,0xffc6d9ed);
                 button(c,"VOLVER",w*.39f,h*.85f,w*.61f,h*.95f);
+                return;
+            }
+            if(screen==7){
+                fill(c,0xff101a32);c.drawRect(0,0,w,h,p);
+                panel(c,w*.16f,h*.10f,w*.84f,h*.90f,0xff172943);
+                text(c,"PANEL PRIVADO",w*.31f,h*.25f,Math.min(48,w*.06f),Color.WHITE);
+                text(c,"XAVRX  ·  ADMINISTRADOR",w*.29f,h*.36f,24,0xff8cf5df);
+                text(c,"Acceso reservado a la cuenta propietaria.",w*.25f,h*.47f,19,0xffc6d9ed);
+                text(c,"Aquí irán las herramientas privadas de Nexora.",w*.21f,h*.56f,18,0xffc6d9ed);
+                button(c,"VOLVER",w*.39f,h*.72f,w*.61f,h*.84f);
                 return;
             }
             if(screen==5){fill(c,0xff101a32);c.drawRect(0,0,w,h,p);text(c,"TALLER DE PERSONAJE",w*.24f,h*.11f,Math.min(44,w*.055f),Color.WHITE);text(c,"Elige un estilo para cada parte",w*.30f,h*.18f,22,0xff8cf5df);String[] cats={"SKIN","PELO","PANTALÓN","ZAPATILLAS"};String[][] opts={{"Clásica","Roja","Azul","Verde"},{"Corto","Picos","Largo","Bob","Rizado","Cola","Flequillo","Moño"},{"Azul","Negro","Marrón","Verde","Morado"},{"Azul","Blancas","Rosa","Negras","Dorada"}};int[] vals={selectedSkin,selectedHair,selectedPants,selectedShoes};for(int row=0;row<4;row++){float yy=h*(.29f+row*.145f);panel(c,w*.045f,yy-38,w*.955f,yy+34,0xff203752);text(c,cats[row],w*.075f,yy+8,20,0xff8cf5df);for(int j=0;j<opts[row].length;j++){float xx=w*(row==1?.31f+j*.075f:.35f+j*.115f);boolean owned=row==0||j==0||wallet.getInt("owned_"+row+"_"+j,0)==1;if(j==vals[row])panel(c,xx-30,yy-24,xx+34,yy+20,0xff287d83);text(c,opts[row][j],xx-30,yy-2,row==1?14:15,owned?Color.WHITE:0xffffc66b);text(c,owned?"OK":(j*5+5)+" Nexus",xx-25,yy+19,12,owned?0xff8cf5df:0xffffdf80);}}button(c,"VOLVER",w*.39f,h*.87f,w*.61f,h*.96f);return;}
@@ -137,6 +154,15 @@ public class MainActivity extends Activity {
             float x=e.getX(index),y=e.getY(index);
             if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN){
                 if(screen==0&&action==MotionEvent.ACTION_DOWN){
+                    if(x<w*.36f&&y<h*.20f){
+                        if(isOwnerAdmin()){
+                            long now=System.currentTimeMillis();
+                            if(now-secretTapWindow>2500){secretLogoTaps=0;secretTapWindow=now;}
+                            secretLogoTaps++;
+                            if(secretLogoTaps>=7){secretLogoTaps=0;screen=7;}
+                            invalidate();return true;
+                        }
+                    }
                     if(x>w*.75f&&y<h*.16f){settingsReturnScreen=0;screen=6;invalidate();return true;}
                     if(y>h*.81f){screen=5;invalidate();return true;}int col=x<w*.5f?0:1;int row=y<h*.39f?0:(y<h*.595f?1:2);int mode=row*2+col;game.setMode(mode);screen=1;rewardApplied=false;game.startGame();invalidate();return true;
                 }
@@ -148,6 +174,9 @@ public class MainActivity extends Activity {
                     else if(y>h*.64f&&y<h*.77f){settingsReturnScreen=2;screen=6;}
                     else if(y>h*.78f){screen=0;game.setPaused(true);}
                     invalidate();return true;
+                }
+                if(action==MotionEvent.ACTION_DOWN&&screen==7){
+                    screen=0;invalidate();return true;
                 }
                 if(action==MotionEvent.ACTION_DOWN&&screen==6){
                     if(y>h*.84f){screen=settingsReturnScreen;}

@@ -18,7 +18,7 @@ The backend is a Node.js API for the Nintendo Nexora beta. It is designed to run
 - Server-authoritative NX wallet reads and atomic ledger-backed gifts.
 - Event listing and eligible submission entries.
 - Player friend requests and acceptance.
-- schema/001_initial.sql and schema/002_beta_services.sql: PostgreSQL tables and constraints.
+- schema/001_initial.sql through schema/004_nexus_wallets_and_unique_names.sql: PostgreSQL tables, beta services, reserved owner-name constraint, case-insensitive unique usernames and unlimited owner wallet.
 - docker-compose.yml and Dockerfile: local API, PostgreSQL and MinIO services for development.
 
 ## Local setup
@@ -26,11 +26,32 @@ The backend is a Node.js API for the Nintendo Nexora beta. It is designed to run
 1. Install Docker Compose. Node.js 22+ is needed only if running the API outside Docker.
 2. Copy .env.example to .env and keep secrets private.
 3. Run docker compose up -d from the backend directory.
-4. On a fresh database volume, PostgreSQL applies both migrations automatically; MinIO initializes the private package bucket; the API starts on port 8080.
+4. On a fresh database volume, PostgreSQL applies all four migrations automatically; MinIO initializes the private package bucket; the API starts on port 8080.
 5. If the database volume already existed before a new migration was added, apply that migration manually with psql in numeric order.
 6. Open the MinIO console at http://localhost:9001 only for local development.
+7. For an existing database volume, apply each new numbered SQL migration manually in order; do not delete the volume to force migrations.
 
 For a local Node.js process instead of the API container, stop the compose API service, run npm install, then npm start from the backend directory. GET /health checks API and database connectivity.
+
+## Reserved owner identity
+
+The public registration API reserves the handle `xavrx` and common case/separator/repeated-letter variants. The database constraint is defense in depth. Public clients cannot choose an administrator role.
+
+Create the owner account only from a private operator environment after the database is deployed. Set `DATABASE_URL`, `NEXORA_OWNER_EMAIL` and `NEXORA_OWNER_PASSWORD` as private environment variables, then run:
+
+    npm run create-owner
+
+The script creates the exact `xavrx` account with the administrator role, hashes the password with Argon2id and creates its zero-balance NX wallet. It refuses to overwrite an existing username or email. Never put the owner password or database URL in the app, GitHub source, public Actions logs or a client build.
+
+The Android client shows the hidden owner panel only after the authenticated `/api/v1/me` response identifies `xavrx` with the `administrator` role. Actual privileged operations must still be authorized by the backend on every request; hiding a screen is not an authorization boundary.
+
+## Nexus economy and unique usernames
+
+- Usernames are unique without regard to case. A handle remains unavailable while its account record exists, including locked or closed accounts; deleting the account record releases it unless a separate legal/audit retention rule is required.
+- The owner account `xavrx` receives an `is_infinite` wallet flag. Its displayed balance is unlimited; debits are recorded in the immutable ledger but do not reduce its balance. Only the canonical administrator owner account can receive this flag.
+- Game and marketplace purchase endpoints honor the infinite-owner wallet while continuing to charge regular player wallets.
+- `POST /api/v1/economy/transfers` lets an authenticated player donate 1–1,000,000 NX to another active username. Send `recipient`, `amount` and a unique `Idempotency-Key` header. The transfer is atomic and ledger-audited; self-transfers are rejected.
+- The existing creator pricing API accepts prices from 0 to 1,000,000 NX, so creators can price premium games and assets in the thousands or higher.
 
 ## Upload protocol
 

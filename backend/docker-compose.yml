@@ -11,6 +11,8 @@ services:
       - nexora_pg:/var/lib/postgresql/data
       - ./schema/001_initial.sql:/docker-entrypoint-initdb.d/001_initial.sql:ro
       - ./schema/002_beta_services.sql:/docker-entrypoint-initdb.d/002_beta_services.sql:ro
+      - ./schema/003_reserved_owner_names.sql:/docker-entrypoint-initdb.d/003_reserved_owner_names.sql:ro
+      - ./schema/004_nexus_wallets_and_unique_names.sql:/docker-entrypoint-initdb.d/004_nexus_wallets_and_unique_names.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U nexora -d nexora"]
       interval: 5s

@@ -49,6 +49,77 @@ public class MainActivity extends Activity {
         private int settingsReturnScreen=0;
         private int secretLogoTaps=0;
         private long secretTapWindow=0L;
+        private void showNexusDonationDialog() {
+            android.widget.EditText recipient = new android.widget.EditText(getContext());
+            recipient.setHint("Usuario destinatario");
+            recipient.setSingleLine(true);
+            android.widget.EditText amount = new android.widget.EditText(getContext());
+            amount.setHint("Cantidad de Nexus");
+            amount.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+            amount.setSingleLine(true);
+            android.widget.LinearLayout form = new android.widget.LinearLayout(getContext());
+            form.setOrientation(android.widget.LinearLayout.VERTICAL);
+            int pad = Math.round(18 * getResources().getDisplayMetrics().density);
+            form.setPadding(pad,pad,pad,pad);
+            form.addView(recipient);
+            form.addView(amount);
+            android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(getContext())
+                    .setTitle("Donar Nexus")
+                    .setMessage("Envía Nexus a otra cuenta de Nexora.")
+                    .setView(form)
+                    .setNegativeButton("Cancelar",null)
+                    .setPositiveButton("Donar",null)
+                    .create();
+            dialog.setOnShowListener(v -> dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
+                String to = recipient.getText().toString().trim();
+                String value = amount.getText().toString().trim();
+                if(to.isEmpty() || value.isEmpty()) {
+                    android.widget.Toast.makeText(getContext(),"Completa el usuario y la cantidad.",android.widget.Toast.LENGTH_LONG).show();
+                    return;
+                }
+                long nx;
+                try { nx = Long.parseLong(value); } catch(Exception e) { nx = 0; }
+                if(nx<1 || nx>1000000) {
+                    android.widget.Toast.makeText(getContext(),"La cantidad debe ser de 1 a 1.000.000 Nexus.",android.widget.Toast.LENGTH_LONG).show();
+                    return;
+                }
+                String base=getContext().getSharedPreferences("nexora_account",android.content.Context.MODE_PRIVATE).getString("api_base","");
+                String token=SecureSessionStore.read(getContext());
+                if(base.isEmpty() || token.isEmpty()) {
+                    android.widget.Toast.makeText(getContext(),"Inicia sesión con el servidor Nexora primero.",android.widget.Toast.LENGTH_LONG).show();
+                    return;
+                }
+                final long sendAmount=nx;
+                dialog.dismiss();
+                new Thread(() -> {
+                    java.net.HttpURLConnection connection=null;
+                    try {
+                        org.json.JSONObject body=new org.json.JSONObject();
+                        body.put("recipient",to);
+                        body.put("amount",sendAmount);
+                        connection=(java.net.HttpURLConnection)new java.net.URL(base+"/api/v1/economy/transfers").openConnection();
+                        connection.setRequestMethod("POST");
+                        connection.setConnectTimeout(12000);
+                        connection.setReadTimeout(12000);
+                        connection.setDoOutput(true);
+                        connection.setRequestProperty("Authorization","Bearer "+token);
+                        connection.setRequestProperty("Content-Type","application/json; charset=utf-8");
+                        connection.setRequestProperty("Idempotency-Key",java.util.UUID.randomUUID().toString());
+                        try(java.io.OutputStream out=connection.getOutputStream()) {
+                            out.write(body.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                        }
+                        int code=connection.getResponseCode();
+                        if(code<200 || code>=300) throw new Exception("El servidor rechazó la donación (HTTP "+code+").");
+                        post(() -> android.widget.Toast.makeText(getContext(),"Donaste "+sendAmount+" Nexus a "+to+".",android.widget.Toast.LENGTH_LONG).show());
+                    } catch(Exception e) {
+                        String message=e.getMessage()==null?"No se pudo completar la donación.":e.getMessage();
+                        post(() -> android.widget.Toast.makeText(getContext(),message,android.widget.Toast.LENGTH_LONG).show());
+                    } finally { if(connection!=null) connection.disconnect(); }
+                }).start();
+            }));
+            dialog.show();
+        }
+
         private boolean isOwnerAdmin() {
             android.content.SharedPreferences account=getContext().getSharedPreferences("nexora_account",android.content.Context.MODE_PRIVATE);
             return "xavrx".equalsIgnoreCase(account.getString("account_username",""))
@@ -101,8 +172,9 @@ public class MainActivity extends Activity {
                 text(c,"PANEL PRIVADO",w*.31f,h*.25f,Math.min(48,w*.06f),Color.WHITE);
                 text(c,"XAVRX  ·  ADMINISTRADOR",w*.29f,h*.36f,24,0xff8cf5df);
                 text(c,"Acceso reservado a la cuenta propietaria.",w*.25f,h*.47f,19,0xffc6d9ed);
-                text(c,"Aquí irán las herramientas privadas de Nexora.",w*.21f,h*.56f,18,0xffc6d9ed);
-                button(c,"VOLVER",w*.39f,h*.72f,w*.61f,h*.84f);
+                text(c,"SALDO NEXUS: ILIMITADO  ∞",w*.31f,h*.57f,22,0xffffd36e);
+                button(c,"DONAR NEXUS",w*.32f,h*.64f,w*.68f,h*.75f);
+                button(c,"VOLVER",w*.39f,h*.79f,w*.61f,h*.88f);
                 return;
             }
             if(screen==5){fill(c,0xff101a32);c.drawRect(0,0,w,h,p);text(c,"TALLER DE PERSONAJE",w*.24f,h*.11f,Math.min(44,w*.055f),Color.WHITE);text(c,"Elige un estilo para cada parte",w*.30f,h*.18f,22,0xff8cf5df);String[] cats={"SKIN","PELO","PANTALÓN","ZAPATILLAS"};String[][] opts={{"Clásica","Roja","Azul","Verde"},{"Corto","Picos","Largo","Bob","Rizado","Cola","Flequillo","Moño"},{"Azul","Negro","Marrón","Verde","Morado"},{"Azul","Blancas","Rosa","Negras","Dorada"}};int[] vals={selectedSkin,selectedHair,selectedPants,selectedShoes};for(int row=0;row<4;row++){float yy=h*(.29f+row*.145f);panel(c,w*.045f,yy-38,w*.955f,yy+34,0xff203752);text(c,cats[row],w*.075f,yy+8,20,0xff8cf5df);for(int j=0;j<opts[row].length;j++){float xx=w*(row==1?.31f+j*.075f:.35f+j*.115f);boolean owned=row==0||j==0||wallet.getInt("owned_"+row+"_"+j,0)==1;if(j==vals[row])panel(c,xx-30,yy-24,xx+34,yy+20,0xff287d83);text(c,opts[row][j],xx-30,yy-2,row==1?14:15,owned?Color.WHITE:0xffffc66b);text(c,owned?"OK":(j*5+5)+" Nexus",xx-25,yy+19,12,owned?0xff8cf5df:0xffffdf80);}}button(c,"VOLVER",w*.39f,h*.87f,w*.61f,h*.96f);return;}
@@ -176,6 +248,7 @@ public class MainActivity extends Activity {
                     invalidate();return true;
                 }
                 if(action==MotionEvent.ACTION_DOWN&&screen==7){
+                    if(y>h*.62f&&y<h*.77f){showNexusDonationDialog();return true;}
                     screen=0;invalidate();return true;
                 }
                 if(action==MotionEvent.ACTION_DOWN&&screen==6){

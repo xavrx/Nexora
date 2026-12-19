@@ -4,5 +4,5 @@ ALTER TABLE users
   ADD CONSTRAINT users_reserved_xavrx_aliases
   CHECK (
     role = 'administrator'
-    OR lower(regexp_replace(regexp_replace(username, '[^a-zA-Z0-9]', '', 'g'), '(.)\\1+', '\\1', 'g')) NOT LIKE '%xavrx%'
+    OR lower(regexp_replace(regexp_replace(username, '[^a-zA-Z0-9]', '', 'g'), '(.)\1+', '\1', 'g')) NOT LIKE '%xavrx%'
   ) NOT VALID;

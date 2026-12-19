@@ -65,7 +65,7 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
         queueEvent(()->{
             if(graphicsQuality==0)GLES20.glDisable(GLES20.GL_DITHER);else GLES20.glEnable(GLES20.GL_DITHER);
             if(surfaceWidth>0&&surfaceHeight>0){
-                float far=graphicsQuality==0?55f:(graphicsQuality==1?100f:150f);
+                float far=graphicsQuality==0?75f:(graphicsQuality==1?100f:150f);
                 Matrix.perspectiveM(projection,0,55f,(float)surfaceWidth/Math.max(1,surfaceHeight),.1f,far);
             }
         });
@@ -92,7 +92,7 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
     private int shader(int type,String src){int s=GLES20.glCreateShader(type);GLES20.glShaderSource(s,src);GLES20.glCompileShader(s);return s;}
     @Override public void onSurfaceChanged(GL10 gl,int w,int h){
         surfaceWidth=w;surfaceHeight=h;GLES20.glViewport(0,0,w,h);
-        float far=graphicsQuality==0?55f:(graphicsQuality==1?100f:150f);
+        float far=graphicsQuality==0?75f:(graphicsQuality==1?100f:150f);
         Matrix.perspectiveM(projection,0,55f,(float)w/Math.max(1,h),.1f,far);
         if(graphicsQuality==0)GLES20.glDisable(GLES20.GL_DITHER);else GLES20.glEnable(GLES20.GL_DITHER);
     }

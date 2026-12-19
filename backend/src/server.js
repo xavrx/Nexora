@@ -52,6 +52,10 @@ app.get("/health", async () => { await pool.query("SELECT 1"); return { status:"
 app.post("/api/v1/auth/register", { config:{ rateLimit:{max:8,timeWindow:"1 hour"} } }, async (req,reply) => {
   const b=req.body||{};
   if (typeof b.username!=="string" || !/^[A-Za-z0-9_]{3,24}$/.test(b.username)) error(400,"INVALID_USERNAME","Username must be 3–24 letters, numbers or underscores.");
+  // Reserve xavrx and common lookalike spellings for the project owner.
+  // Normalize case and separators, and collapse repeated letters before comparison.
+  const normalizedUsername = b.username.toLowerCase().replace(/[^a-z0-9]/g,"").replace(/(.)\\1+/g,"$1");
+  if (/xavrx/.test(normalizedUsername)) error(409,"USERNAME_RESERVED","This username is reserved and cannot be registered.");
   if (typeof b.email!=="string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email) || b.email.length>254) error(400,"INVALID_EMAIL","Enter a valid email.");
   if (typeof b.password!=="string" || b.password.length<12 || b.password.length>128) error(400,"WEAK_PASSWORD","Password must contain 12–128 characters.");
   const client=await pool.connect();

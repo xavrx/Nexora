@@ -54,7 +54,7 @@ docker run -d --name nexora-api --restart unless-stopped \
 
 The `.env.production` file must be stored outside Git and readable only by the deployment operator/runtime. If the platform injects environment variables directly, prefer that over a file.
 
-After deployment, request `GET /health` over the public HTTPS URL. A healthy response confirms the API process can query PostgreSQL; it does not validate object uploads, purchases, or the full client flow.
+After deployment, request `GET /health` over the public HTTPS URL. The Docker image also defines a container health check that polls this endpoint every 30 seconds after a 20-second startup grace period. A healthy response confirms the API process can query PostgreSQL; it does not validate object uploads, purchases, or the full client flow. Configure the hosting platform to honor the container health status where supported.
 
 ## Owner account bootstrap
 

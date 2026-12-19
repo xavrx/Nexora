@@ -180,6 +180,11 @@ public class AccountActivity extends FragmentActivity {
                 SecureSessionStore.write(this, token);
                 JSONObject me = request(base + "/api/v1/me", "GET", null, token);
                 String username = me.getJSONObject("user").optString("username", login);
+                String role = me.getJSONObject("user").optString("role", "player");
+                getSharedPreferences("nexora_account", MODE_PRIVATE).edit()
+                        .putString("account_username", username)
+                        .putString("account_role", role)
+                        .apply();
                 main.post(() -> {
                     setBusy(false, "Sesión iniciada como " + username + ".");
                     openGame();
@@ -225,6 +230,11 @@ public class AccountActivity extends FragmentActivity {
             try {
                 JSONObject me = request(base + "/api/v1/me", "GET", null, token);
                 String username = me.getJSONObject("user").optString("username", "jugador");
+                String role = me.getJSONObject("user").optString("role", "player");
+                getSharedPreferences("nexora_account", MODE_PRIVATE).edit()
+                        .putString("account_username", username)
+                        .putString("account_role", role)
+                        .apply();
                 main.post(() -> { setBusy(false, "Bienvenido, " + username + "."); openGame(); });
             } catch (Exception e) {
                 boolean expired = e instanceof ApiException && ((ApiException)e).statusCode == 401;

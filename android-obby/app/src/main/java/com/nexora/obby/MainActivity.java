@@ -46,6 +46,7 @@ public class MainActivity extends Activity {
         private final android.content.SharedPreferences wallet;
         private final android.content.SharedPreferences settings;
         private int graphicsQuality=1;
+        private int settingsReturnScreen=0;
         HudView(Activity c, Game3DView g) { super(c); game=g; wallet=c.getSharedPreferences("nexus_wallet",android.content.Context.MODE_PRIVATE); settings=c.getSharedPreferences("nexora_settings",android.content.Context.MODE_PRIVATE); graphicsQuality=settings.getInt("graphics_quality",1); game.setGraphicsQuality(graphicsQuality); tokens=wallet.getInt("tokens",0); selectedSkin=wallet.getInt("skin",0); selectedHair=wallet.getInt("hair",0);selectedPants=wallet.getInt("pants",0);selectedShoes=wallet.getInt("shoes",0);game.setSkin(selectedSkin);game.setHair(selectedHair);game.setPants(selectedPants);game.setShoes(selectedShoes); setLayerType(View.LAYER_TYPE_SOFTWARE,null); }
 
         private void fill(Canvas c,int color){p.setColor(color);p.setStyle(Paint.Style.FILL);}
@@ -136,7 +137,7 @@ public class MainActivity extends Activity {
             float x=e.getX(index),y=e.getY(index);
             if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN){
                 if(screen==0&&action==MotionEvent.ACTION_DOWN){
-                    if(x>w*.75f&&y<h*.16f){screen=6;invalidate();return true;}
+                    if(x>w*.75f&&y<h*.16f){settingsReturnScreen=0;screen=6;invalidate();return true;}
                     if(y>h*.81f){screen=5;invalidate();return true;}int col=x<w*.5f?0:1;int row=y<h*.39f?0:(y<h*.595f?1:2);int mode=row*2+col;game.setMode(mode);screen=1;rewardApplied=false;game.startGame();invalidate();return true;
                 }
                 if(action==MotionEvent.ACTION_DOWN&&screen==5){if(y>h*.84f){screen=0;}else{int row=Math.max(0,Math.min(3,(int)((y/h-.22f)/.145f)));int chosen=row==1?Math.max(0,Math.min(7,(int)((x/w-.28f)/.075f))):Math.max(0,Math.min(4,(int)((x/w-.315f)/.115f)));if(row==0){selectedSkin=Math.min(3,chosen);wallet.edit().putInt("skin",selectedSkin).apply();game.setSkin(selectedSkin);}else{int cost=chosen*5+5;boolean owned=chosen==0||wallet.getInt("owned_"+row+"_"+chosen,0)==1;if(!owned&&tokens>=cost){tokens-=cost;wallet.edit().putInt("tokens",tokens).putInt("owned_"+row+"_"+chosen,1).apply();owned=true;}if(owned){if(row==1){selectedHair=chosen;wallet.edit().putInt("hair",chosen).apply();game.setHair(chosen);}else if(row==2){selectedPants=chosen;wallet.edit().putInt("pants",chosen).apply();game.setPants(chosen);}else{selectedShoes=chosen;wallet.edit().putInt("shoes",chosen).apply();game.setShoes(chosen);}}}}invalidate();return true;}
@@ -144,12 +145,12 @@ public class MainActivity extends Activity {
                     if(y>h*.22f&&y<h*.35f){screen=1;game.setPaused(false);}
                     else if(y>h*.36f&&y<h*.49f){game.regenerate();screen=1;game.setPaused(false);}
                     else if(y>h*.50f&&y<h*.63f){screen=3;}
-                    else if(y>h*.64f&&y<h*.77f){screen=6;}
+                    else if(y>h*.64f&&y<h*.77f){settingsReturnScreen=2;screen=6;}
                     else if(y>h*.78f){screen=0;game.setPaused(true);}
                     invalidate();return true;
                 }
                 if(action==MotionEvent.ACTION_DOWN&&screen==6){
-                    if(y>h*.84f){screen=0; if(game.startedForHud()){} }
+                    if(y>h*.84f){screen=settingsReturnScreen;}
                     else if(y>h*.36f&&y<h*.71f){
                         int selected=x<w*.36f?0:(x<w*.64f?1:2);
                         graphicsQuality=selected;

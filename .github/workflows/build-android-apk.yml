@@ -1,5 +1,4 @@
-name: Build Nexus APK
-# Nexus branding build
+name: Build Nexora Obby APK
 on:
   workflow_dispatch:
   push:
@@ -35,17 +34,3 @@ jobs:
           path: android-obby/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
-
-# Nexora naming correction
-
-# Rebuild after avatar, camera, and Neon Tower updates
-
-# Build latest corrected avatar and camera sources
-
-# Rebuild after Java render fix
-
-# Rebuild Nexus shop, Crystal Hunt and movement update
-
-# Rebuild after removing duplicate player rotation field
-
-# Rebuild Nexora APK after HUD camera-lock fix

@@ -2,9 +2,9 @@ name: Validate Nexora backend schema
 
 on:
   push:
-    branches: [main, beta-foundation]
+    branches: [main, beta-foundation, android-apk-build]
   pull_request:
-    branches: [main]
+    branches: [main, beta-foundation]
   workflow_dispatch:
 
 permissions:
@@ -50,14 +50,44 @@ jobs:
         run: |
           node --check backend/src/event-scheduler.js
           node --check backend/src/nex-package.js
-      - name: Test NEX v1 package validator
+      - name: Test NEX package validator
         run: node --test backend/tests/nex-package.test.js
       - name: Apply base schema
         run: psql -v ON_ERROR_STOP=1 -f backend/schema/001_initial.sql
       - name: Apply Nintendo beta services migration
         run: psql -v ON_ERROR_STOP=1 -f backend/schema/002_beta_services.sql
+      - name: Apply reserved owner-name migration
+        run: psql -v ON_ERROR_STOP=1 -f backend/schema/003_reserved_owner_names.sql
+      - name: Apply unique username and infinite wallet migration
+        run: psql -v ON_ERROR_STOP=1 -f backend/schema/004_nexus_wallets_and_unique_names.sql
       - name: Verify balanced NX transfer
         run: psql -v ON_ERROR_STOP=1 -f backend/tests/ledger_smoke.sql
+      - name: Verify owner infinite wallet
+        run: psql -v ON_ERROR_STOP=1 -f backend/tests/owner_wallet_smoke.sql
+      - name: Reject reserved owner-name aliases
+        run: |
+          if psql -v ON_ERROR_STOP=1 -c "INSERT INTO users(username,email,password_hash) VALUES ('xavrx_alt','alias@example.invalid','test-only-hash')"; then
+            echo 'ERROR: reserved owner alias was accepted'
+            exit 1
+          else
+            echo 'PASS: reserved owner alias was rejected'
+          fi
+      - name: Reject case-insensitive duplicate usernames
+        run: |
+          if psql -v ON_ERROR_STOP=1 -c "INSERT INTO users(username,email,password_hash) VALUES ('CI_SENDER','duplicate@example.invalid','test-only-hash')"; then
+            echo 'ERROR: duplicate username was accepted'
+            exit 1
+          else
+            echo 'PASS: case-insensitive duplicate username was rejected'
+          fi
+      - name: Reject infinite wallets on non-owner accounts
+        run: |
+          if psql -v ON_ERROR_STOP=1 -c "UPDATE nx_wallets SET is_infinite=TRUE WHERE user_id='00000000-0000-4000-8000-000000000001'"; then
+            echo 'ERROR: non-owner infinite wallet was accepted'
+            exit 1
+          else
+            echo 'PASS: non-owner infinite wallet was rejected'
+          fi
       - name: Reject unbalanced NX transaction
         run: |
           if psql -v ON_ERROR_STOP=1 -c "
@@ -78,4 +108,4 @@ jobs:
           fi
       - name: Confirm rejected transaction rolled back
         run: |
-          test "$(psql -Atc "SELECT balance_nx FROM nx_wallets WHERE user_id='00000000-0000-4000-8000-000000000001'")" = "875"
+          test "$(psql -Atc "SELECT balance_nx FROM nx_wallets WHERE user_id='00000000-0000-4000-8000-000000000001'")" = "850"

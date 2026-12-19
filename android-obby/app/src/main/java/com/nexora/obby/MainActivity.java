@@ -144,7 +144,7 @@ public class MainActivity extends Activity {
                 String[] desc={"Plataformas clásicas","Carrera sobre lava","Conduce y esquiva","Parkour en el cielo","Sube la torre","Recolecta cristales"};
                 int[] colors={0xff28b99e,0xffff7048,0xff62a8ef,0xffaa65dc,0xff16c7a5,0xff398f9a};
                 for(int i=0;i<6;i++){int col=i%2,row=i/2;float l=col==0?w*.045f:w*.515f,r=col==0?w*.485f:w*.955f,t=h*(.19f+row*.205f),b=t+h*.18f;panel(c,l,t,r,b,0xdd203752);fill(c,colors[i]);c.drawRoundRect(l+14,t+12,l+w*.075f,b-12,18,18,p);text(c,names[i],l+w*.10f,t+h*.085f,Math.min(25,w*.032f),Color.WHITE);text(c,desc[i],l+w*.10f,t+h*.135f,Math.min(17,w*.021f),0xffc6d9ed);}
-                button(c,"PERSONALIZAR PERSONAJE",w*.31f,h*.82f,w*.69f,h*.92f);text(c,"NEXUS: "+tokens,w*.06f,h*.96f,20,0xffffdf80);
+                button(c,"PERSONALIZAR PERSONAJE",w*.31f,h*.82f,w*.69f,h*.92f);button(c,"NEXUS CENTER",w*.73f,h*.82f,w*.96f,h*.92f);text(c,"NEXUS: "+tokens,w*.06f,h*.96f,20,0xffffdf80);
                 button(c,"AJUSTES",w*.79f,h*.045f,w*.96f,h*.14f);
                 return;
             }
@@ -236,7 +236,7 @@ public class MainActivity extends Activity {
                         }
                     }
                     if(x>w*.75f&&y<h*.16f){settingsReturnScreen=0;screen=6;invalidate();return true;}
-                    if(y>h*.81f){screen=5;invalidate();return true;}int col=x<w*.5f?0:1;int row=y<h*.39f?0:(y<h*.595f?1:2);int mode=row*2+col;game.setMode(mode);screen=1;rewardApplied=false;game.startGame();invalidate();return true;
+                    if(y>h*.81f&&x>w*.70f){getContext().startActivity(new android.content.Intent(getContext(),NexusActivity.class));return true;}if(y>h*.81f&&x>w*.29f&&x<w*.70f){screen=5;invalidate();return true;}int col=x<w*.5f?0:1;int row=y<h*.39f?0:(y<h*.595f?1:2);int mode=row*2+col;game.setMode(mode);screen=1;rewardApplied=false;game.startGame();invalidate();return true;
                 }
                 if(action==MotionEvent.ACTION_DOWN&&screen==5){if(y>h*.84f){screen=0;}else{int row=Math.max(0,Math.min(3,(int)((y/h-.22f)/.145f)));int chosen=row==1?Math.max(0,Math.min(7,(int)((x/w-.28f)/.075f))):Math.max(0,Math.min(4,(int)((x/w-.315f)/.115f)));if(row==0){selectedSkin=Math.min(3,chosen);wallet.edit().putInt("skin",selectedSkin).apply();game.setSkin(selectedSkin);}else{int cost=chosen*5+5;boolean owned=chosen==0||wallet.getInt("owned_"+row+"_"+chosen,0)==1;if(!owned&&tokens>=cost){tokens-=cost;wallet.edit().putInt("tokens",tokens).putInt("owned_"+row+"_"+chosen,1).apply();owned=true;}if(owned){if(row==1){selectedHair=chosen;wallet.edit().putInt("hair",chosen).apply();game.setHair(chosen);}else if(row==2){selectedPants=chosen;wallet.edit().putInt("pants",chosen).apply();game.setPants(chosen);}else{selectedShoes=chosen;wallet.edit().putInt("shoes",chosen).apply();game.setShoes(chosen);}}}}invalidate();return true;}
                 if(action==MotionEvent.ACTION_DOWN&&screen==2){

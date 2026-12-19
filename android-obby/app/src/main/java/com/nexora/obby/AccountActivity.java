@@ -178,10 +178,19 @@ public class AccountActivity extends Activity {
                 String username = me.getJSONObject("user").optString("username", "jugador");
                 main.post(() -> { setBusy(false, "Bienvenido, " + username + "."); openGame(); });
             } catch (Exception e) {
-                SecureSessionStore.clear(this);
-                main.post(() -> setBusy(false, "Tu sesión expiró. Inicia sesión otra vez."));
+                boolean expired = e instanceof ApiException && ((ApiException)e).statusCode == 401;
+                if (expired) SecureSessionStore.clear(this);
+                String message = expired
+                        ? "Tu sesión expiró. Inicia sesión otra vez."
+                        : "No se pudo verificar la sesión. Comprueba tu conexión; no hemos borrado tu sesión.";
+                main.post(() -> setBusy(false, message));
             }
         });
+    }
+
+    private static final class ApiException extends Exception {
+        final int statusCode;
+        ApiException(int statusCode, String message) { super(message); this.statusCode = statusCode; }
     }
 
     private JSONObject request(String address, String method, JSONObject body, String token) throws Exception {
@@ -210,7 +219,7 @@ public class AccountActivity extends Activity {
         JSONObject json = result.length() == 0 ? new JSONObject() : new JSONObject(result.toString());
         if (code < 200 || code >= 300) {
             JSONObject err = json.optJSONObject("error");
-            throw new Exception(err == null ? "Error HTTP " + code : err.optString("message", "Error HTTP " + code));
+            throw new ApiException(code, err == null ? "Error HTTP " + code : err.optString("message", "Error HTTP " + code));
         }
         return json;
     }

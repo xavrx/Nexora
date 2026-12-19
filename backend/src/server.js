@@ -287,7 +287,7 @@ app.post("/api/v1/catalog/games/:id/purchase",{preHandler:auth},async req=>{
     const wallets=await c.query("SELECT user_id,balance_nx,is_infinite FROM nx_wallets WHERE user_id=ANY($1::uuid[]) ORDER BY user_id FOR UPDATE",[ids]);
     if(wallets.rowCount!==2)error(409,"WALLET_UNAVAILABLE","Wallet unavailable.");
     const buyer=wallets.rows.find(x=>x.user_id===req.account.id);
-    if(Number(buyer.balance_nx)<Number(g.price_nx))error(409,"INSUFFICIENT_NX","Not enough NX.");
+    if(!buyer.is_infinite && Number(buyer.balance_nx)<Number(g.price_nx))error(409,"INSUFFICIENT_NX","Not enough NX.");
     const tx=await c.query("INSERT INTO nx_transactions(idempotency_key,actor_id,reason,related_object_id) VALUES($1,$2,'game_purchase',$3) RETURNING id",[key,req.account.id,g.id]);
     await c.query("INSERT INTO nx_ledger_entries(transaction_id,user_id,delta_nx) VALUES($1,$2,$3),($1,$4,$5)",[tx.rows[0].id,req.account.id,-Number(g.price_nx),g.creator_id,Number(g.price_nx)]);
     await c.query("INSERT INTO game_purchases(buyer_id,game_id,transaction_id) VALUES($1,$2,$3)",[req.account.id,g.id,tx.rows[0].id]);

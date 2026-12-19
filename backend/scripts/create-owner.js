@@ -31,7 +31,7 @@ try {
     "INSERT INTO users(username,email,password_hash,role,status) VALUES('xavrx',$1,$2,'administrator','active') RETURNING id,username,role",
     [email, hash]
   );
-  await client.query("INSERT INTO nx_wallets(user_id,balance_nx) VALUES($1,0)", [user.rows[0].id]);
+  await client.query("INSERT INTO nx_wallets(user_id,balance_nx,is_infinite) VALUES($1,0,TRUE)", [user.rows[0].id]);
   await client.query("COMMIT");
   process.stdout.write("Created the private Nexora owner account: xavrx (administrator).\n");
 } catch (error) {

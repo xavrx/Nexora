@@ -49,6 +49,7 @@ public class NexusActivity extends Activity {
         balance=label("Consultando saldo…",27,0xffffdf80,true);
         balance.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams bp=params();bp.topMargin=dp(24);bp.bottomMargin=dp(12);root.addView(balance,bp);
+        Button market=button("EXPLORAR MARKETPLACE");root.addView(market,buttonParams());market.setOnClickListener(v->startActivity(new android.content.Intent(this,MarketplaceActivity.class)));
         Button donate=button("DONAR NEXUS");root.addView(donate,buttonParams());donate.setOnClickListener(v->donate());
         Button reload=button("ACTUALIZAR SALDO");root.addView(reload,buttonParams());reload.setOnClickListener(v->refresh());
         status=label("",13,0xffb8c9dc,false);status.setGravity(Gravity.CENTER);root.addView(status,params());

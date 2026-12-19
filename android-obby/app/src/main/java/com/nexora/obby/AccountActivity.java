@@ -1,6 +1,9 @@
 package com.nexora.obby;
 
-import android.app.Activity;
+import androidx.fragment.app.FragmentActivity;
+import androidx.biometric.BiometricManager;
+import androidx.biometric.BiometricPrompt;
+import androidx.core.content.ContextCompat;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -30,11 +33,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class AccountActivity extends Activity {
+public class AccountActivity extends FragmentActivity {
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private EditText serverField, loginField, emailField, passwordField;
-    private CheckBox registerMode;
+    private CheckBox registerMode, biometricMode;
     private TextView status;
     private Button submit;
     private ProgressBar progress;
@@ -48,7 +51,10 @@ public class AccountActivity extends Activity {
         String savedServer = getSharedPreferences("nexora_account", MODE_PRIVATE).getString("api_base", "");
         serverField.setText(savedServer);
         String token = SecureSessionStore.read(this);
-        if (!token.isEmpty() && !savedServer.isEmpty()) validateSavedSession(savedServer, token);
+        if (!token.isEmpty() && !savedServer.isEmpty()) {
+            if (getSharedPreferences("nexora_account", MODE_PRIVATE).getBoolean("biometric_enabled", false)) authenticateSavedSession(savedServer, token);
+            else validateSavedSession(savedServer, token);
+        }
     }
 
     private void buildUi() {
@@ -97,9 +103,18 @@ public class AccountActivity extends Activity {
         root.addView(registerMode, check);
         registerMode.setOnCheckedChangeListener((v, checked) -> {
             emailField.setVisibility(checked ? View.VISIBLE : View.GONE);
+            biometricMode.setVisibility(checked ? View.GONE : View.VISIBLE);
             accountTitle.setText(checked ? "CREAR CUENTA" : "INICIAR SESIÓN");
             submit.setText(checked ? "REGISTRARME" : "ENTRAR");
         });
+
+        biometricMode = new CheckBox(this);
+        biometricMode.setText("Pedir huella o biometría al abrir Nexora");
+        biometricMode.setTextColor(0xffd8e6f5);
+        biometricMode.setButtonTintList(android.content.res.ColorStateList.valueOf(0xff8cf5df));
+        biometricMode.setChecked(getSharedPreferences("nexora_account", MODE_PRIVATE).getBoolean("biometric_enabled", false));
+        LinearLayout.LayoutParams bioParams = matchWrap(); bioParams.topMargin = dp(10);
+        root.addView(biometricMode, bioParams);
 
         submit = new Button(this);
         submit.setText("ENTRAR");
@@ -137,7 +152,14 @@ public class AccountActivity extends Activity {
         if (base == null) { message("Introduce una URL HTTPS válida para el servidor Nexora."); return; }
         if (login.isEmpty() || password.isEmpty()) { message("Completa usuario y contraseña."); return; }
         if (registering && (email.isEmpty() || password.length() < 12)) { message("El registro requiere correo y contraseña de al menos 12 caracteres."); return; }
-        getSharedPreferences("nexora_account", MODE_PRIVATE).edit().putString("api_base", base).apply();
+        if (biometricMode.isChecked() && BiometricManager.from(this).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG | BiometricManager.Authenticators.DEVICE_CREDENTIAL) != BiometricManager.BIOMETRIC_SUCCESS) {
+            message("Configura huella, rostro o bloqueo de pantalla compatible antes de activar esta opción.");
+            return;
+        }
+        getSharedPreferences("nexora_account", MODE_PRIVATE).edit()
+                .putString("api_base", base)
+                .putBoolean("biometric_enabled", biometricMode.isChecked())
+                .apply();
         JSONObject body = new JSONObject();
         try {
             if (registering) {
@@ -168,6 +190,33 @@ public class AccountActivity extends Activity {
                 main.post(() -> setBusy(false, error));
             }
         });
+    }
+
+    private void authenticateSavedSession(String base, String token) {
+        int capability = BiometricManager.from(this).canAuthenticate(
+                BiometricManager.Authenticators.BIOMETRIC_STRONG | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
+        if (capability != BiometricManager.BIOMETRIC_SUCCESS) {
+            setBusy(false, "La biometría no está disponible. Desactívala o configura el bloqueo del dispositivo.");
+            return;
+        }
+        BiometricPrompt prompt = new BiometricPrompt(this, ContextCompat.getMainExecutor(this),
+                new BiometricPrompt.AuthenticationCallback() {
+                    @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                        validateSavedSession(base, token);
+                    }
+                    @Override public void onAuthenticationError(int code, CharSequence message) {
+                        setBusy(false, "Desbloqueo cancelado. Usa la contraseña para iniciar sesión.");
+                    }
+                    @Override public void onAuthenticationFailed() {
+                        setBusy(false, "No se reconoció la biometría. Inténtalo otra vez.");
+                    }
+                });
+        BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
+                .setTitle("Desbloquear Nexora")
+                .setSubtitle("Confirma tu identidad para usar la sesión guardada")
+                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG | BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+                .build();
+        prompt.authenticate(info);
     }
 
     private void validateSavedSession(String base, String token) {

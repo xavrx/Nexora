@@ -83,7 +83,7 @@ app.post("/api/v1/auth/logout",{preHandler:auth},async req=>{
   await pool.query("UPDATE auth_sessions SET revoked_at=now() WHERE token_hash=$1 AND revoked_at IS NULL",[digest(tokenOf(req))]); return {ok:true};
 });
 app.get("/api/v1/me",{preHandler:auth},async req=>{
-  const r=await pool.query("SELECT u.id,u.username,u.email,u.role,u.created_at,w.balance_nx FROM users u JOIN nx_wallets w ON w.user_id=u.id WHERE u.id=$1",[req.account.id]); return {user:r.rows[0]};
+  const r=await pool.query("SELECT u.id,u.username,u.email,u.role,u.created_at,w.is_infinite,CASE WHEN w.is_infinite THEN NULL ELSE w.balance_nx END AS balance_nx FROM users u JOIN nx_wallets w ON w.user_id=u.id WHERE u.id=$1",[req.account.id]); return {user:r.rows[0]};
 });
 
 app.get("/api/v1/profiles/:username",async req=>{
@@ -284,7 +284,7 @@ app.post("/api/v1/catalog/games/:id/purchase",{preHandler:auth},async req=>{
     const owned=await c.query("SELECT id FROM game_purchases WHERE buyer_id=$1 AND game_id=$2",[req.account.id,g.id]);
     if(owned.rowCount){await c.query("COMMIT");return {owned:true,already_purchased:true};}
     const ids=[req.account.id,g.creator_id].sort();
-    const wallets=await c.query("SELECT user_id,balance_nx FROM nx_wallets WHERE user_id=ANY($1::uuid[]) ORDER BY user_id FOR UPDATE",[ids]);
+    const wallets=await c.query("SELECT user_id,balance_nx,is_infinite FROM nx_wallets WHERE user_id=ANY($1::uuid[]) ORDER BY user_id FOR UPDATE",[ids]);
     if(wallets.rowCount!==2)error(409,"WALLET_UNAVAILABLE","Wallet unavailable.");
     const buyer=wallets.rows.find(x=>x.user_id===req.account.id);
     if(Number(buyer.balance_nx)<Number(g.price_nx))error(409,"INSUFFICIENT_NX","Not enough NX.");
@@ -319,7 +319,7 @@ app.post("/api/v1/marketplace/assets/:id/purchase",{preHandler:auth},async req=>
     const wallets=await c.query("SELECT user_id,balance_nx FROM nx_wallets WHERE user_id=ANY($1::uuid[]) ORDER BY user_id FOR UPDATE",[ids]);
     if(wallets.rowCount!==2)error(409,"WALLET_UNAVAILABLE","Wallet unavailable.");
     const buyer=wallets.rows.find(x=>x.user_id===req.account.id);
-    if(Number(buyer.balance_nx)<Number(a.price_nx))error(409,"INSUFFICIENT_NX","Not enough NX.");
+    if(!buyer.is_infinite && Number(buyer.balance_nx)<Number(a.price_nx))error(409,"INSUFFICIENT_NX","Not enough NX.");
     const tx=await c.query("INSERT INTO nx_transactions(idempotency_key,actor_id,reason,related_object_id) VALUES($1,$2,'asset_purchase',$3) RETURNING id",[key,req.account.id,a.id]);
     await c.query("INSERT INTO nx_ledger_entries(transaction_id,user_id,delta_nx) VALUES($1,$2,$3),($1,$4,$5)",[tx.rows[0].id,req.account.id,-Number(a.price_nx),a.creator_id,Number(a.price_nx)]);
     await c.query("INSERT INTO marketplace_purchases(buyer_id,asset_id,transaction_id) VALUES($1,$2,$3)",[req.account.id,a.id,tx.rows[0].id]);
@@ -328,9 +328,37 @@ app.post("/api/v1/marketplace/assets/:id/purchase",{preHandler:auth},async req=>
 });
 
 app.get("/api/v1/economy/wallet",{preHandler:auth},async req=>{
-  const w=await pool.query("SELECT balance_nx,updated_at FROM nx_wallets WHERE user_id=$1",[req.account.id]);
+  const w=await pool.query("SELECT CASE WHEN is_infinite THEN NULL ELSE balance_nx END AS balance_nx,is_infinite,updated_at FROM nx_wallets WHERE user_id=$1",[req.account.id]);
   const h=await pool.query("SELECT e.delta_nx,e.created_at,t.reason FROM nx_ledger_entries e JOIN nx_transactions t ON t.id=e.transaction_id WHERE e.user_id=$1 ORDER BY e.id DESC LIMIT 30",[req.account.id]);
   return {wallet:w.rows[0],recent_entries:h.rows};
+});
+app.post("/api/v1/economy/transfers",{preHandler:auth},async req=>{
+  const b=req.body||{},key=req.headers["idempotency-key"];
+  if(typeof b.recipient!=="string" || b.recipient.trim().length<3 || b.recipient.length>24
+      || !Number.isSafeInteger(b.amount) || b.amount<1 || b.amount>1000000
+      || typeof key!=="string" || key.length<8 || key.length>128)
+    error(400,"INVALID_TRANSFER","Recipient, 1–1,000,000 NX and Idempotency-Key are required.");
+  const c=await pool.connect();
+  try {
+    await c.query("BEGIN");
+    const u=await c.query("SELECT id,username FROM users WHERE lower(username)=lower($1) AND status='active'",[b.recipient.trim()]);
+    if(!u.rowCount) error(404,"RECIPIENT_NOT_FOUND","Recipient not found.");
+    const target=u.rows[0].id;
+    if(target===req.account.id) error(400,"SELF_TRANSFER","You cannot donate Nexus to yourself.");
+    const ids=[req.account.id,target].sort();
+    const w=await c.query("SELECT user_id,balance_nx,is_infinite FROM nx_wallets WHERE user_id=ANY($1::uuid[]) ORDER BY user_id FOR UPDATE",[ids]);
+    if(w.rowCount!==2) error(409,"WALLET_UNAVAILABLE","Wallet is unavailable.");
+    const own=w.rows.find(x=>x.user_id===req.account.id);
+    if(!own.is_infinite && Number(own.balance_nx)<b.amount) error(409,"INSUFFICIENT_NX","Not enough NX.");
+    const tx=await c.query("INSERT INTO nx_transactions(idempotency_key,actor_id,reason,related_object_id) VALUES($1,$2,'player_transfer',$3) RETURNING id",[key,req.account.id,target]);
+    await c.query("INSERT INTO nx_ledger_entries(transaction_id,user_id,delta_nx) VALUES($1,$2,$3),($1,$4,$5)",[tx.rows[0].id,req.account.id,-b.amount,target,b.amount]);
+    await c.query("COMMIT");
+    return {ok:true,amount_nx:b.amount,recipient:u.rows[0].username,audit_transaction_id:tx.rows[0].id};
+  } catch(e) {
+    await c.query("ROLLBACK");
+    if(e.code==="23505") error(409,"IDEMPOTENCY_REPLAY","This Idempotency-Key has already been used.");
+    throw e;
+  } finally { c.release(); }
 });
 app.post("/api/v1/admin/nx/grants",{preHandler:role("administrator")},async req=>{
   const b=req.body||{},key=req.headers["idempotency-key"];

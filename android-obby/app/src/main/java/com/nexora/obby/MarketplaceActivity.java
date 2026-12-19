@@ -84,7 +84,26 @@ public class MarketplaceActivity extends Activity {
             buy.setOnClickListener(v->purchase(id,asset,buy));
         }else{
             TextView free=label("Disponible gratis",13,0xff8cf5df,false);card.addView(free,params());
+            if(!asset){Button download=button("DESCARGAR JUEGO");card.addView(download,buttonParams());download.setOnClickListener(v->download(id,false,download));}
         }
+    }
+
+    private void download(String id,boolean asset,Button button){
+        if(token.isEmpty()){status.setText("Inicia sesión para descargar.");return;}
+        button.setEnabled(false);status.setText("Preparando descarga segura…");
+        String endpoint=base+(asset?"/api/v1/marketplace/assets/":"/api/v1/catalog/games/")+id+"/download";
+        io.execute(()->{
+            try{
+                JSONObject result=request(endpoint,"GET",null,null);
+                String url=result.optString("download_url","");
+                if(url.isEmpty())throw new Exception("El servidor no devolvió el enlace de descarga.");
+                main.post(()->{
+                    button.setEnabled(true);
+                    try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse(url)));}
+                    catch(Exception e){status.setText("No se pudo abrir el enlace de descarga.");}
+                });
+            }catch(Exception e){main.post(()->{button.setEnabled(true);status.setText("Descarga no disponible: "+safe(e));});}
+        });
     }
 
     private void purchase(String id,boolean asset,Button button){
@@ -94,7 +113,12 @@ public class MarketplaceActivity extends Activity {
         io.execute(()->{
             try{
                 JSONObject result=request(endpoint,"POST",new JSONObject(),UUID.randomUUID().toString());
-                main.post(()->{button.setText("COMPRADO");status.setText("Compra confirmada. El creador recibió el pago.");button.setEnabled(false);});
+                main.post(()->{
+                    button.setText("COMPRADO · DESCARGAR");
+                    status.setText(result.optBoolean("already_purchased")?"Este contenido ya estaba en tu cuenta.":"Compra confirmada. El creador recibió el pago.");
+                    button.setEnabled(true);
+                    button.setOnClickListener(v->download(id,asset,button));
+                });
             }catch(Exception e){main.post(()->{button.setEnabled(true);status.setText("Compra no completada: "+safe(e));});}
         });
     }

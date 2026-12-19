@@ -14,15 +14,23 @@ UPDATE nx_wallets w
    AND lower(u.username) = 'xavrx'
    AND u.role = 'administrator';
 
--- Database-level guard: no non-owner account can become an infinite wallet.
-ALTER TABLE nx_wallets
-  DROP CONSTRAINT IF EXISTS nx_wallet_infinite_owner_only;
-ALTER TABLE nx_wallets
-  ADD CONSTRAINT nx_wallet_infinite_owner_only
-  CHECK (
-    NOT is_infinite
-    OR user_id IN (SELECT id FROM users WHERE lower(username)='xavrx' AND role='administrator')
-  ) NOT VALID;
+-- Database-level guard: only the canonical administrator account may be unlimited.
+CREATE OR REPLACE FUNCTION enforce_nx_infinite_owner()
+RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.is_infinite AND NOT EXISTS (
+    SELECT 1 FROM users WHERE id=NEW.user_id
+      AND lower(username)='xavrx' AND role='administrator'
+  ) THEN
+    RAISE EXCEPTION 'only the Nexora owner account may have unlimited NX';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS nx_wallet_infinite_owner_guard ON nx_wallets;
+CREATE TRIGGER nx_wallet_infinite_owner_guard
+BEFORE INSERT OR UPDATE OF is_infinite, user_id ON nx_wallets
+FOR EACH ROW EXECUTE FUNCTION enforce_nx_infinite_owner();
 
 -- Infinite owner wallets participate in the immutable balanced ledger, but
 -- debit/credit postings do not alter their displayed finite balance.

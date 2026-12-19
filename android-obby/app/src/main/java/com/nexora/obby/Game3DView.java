@@ -30,6 +30,8 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
     private volatile boolean sprint=false;
     private volatile float cameraYaw=0f, cameraPitch=0.24f, cameraDistance=8.5f;
     private volatile boolean cameraLocked=false;
+    private volatile int graphicsQuality=1;
+    private int surfaceWidth=0,surfaceHeight=0;
     private float playerYaw=0f;
     private volatile int skin=0, hair=0, pants=0, shoes=0;
     private float checkpointX=0,checkpointZ=5;
@@ -58,6 +60,17 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
     public boolean isCameraLocked(){return cameraLocked;}
     public void zoomCamera(float delta){cameraDistance=Math.max(0.48f,Math.min(12.0f,cameraDistance+delta));}
     public void resetCamera(){cameraYaw=0f;cameraPitch=.24f;cameraDistance=8.5f;}
+    public void setGraphicsQuality(int value){
+        graphicsQuality=Math.max(0,Math.min(2,value));
+        queueEvent(()->{
+            if(graphicsQuality==0)GLES20.glDisable(GLES20.GL_DITHER);else GLES20.glEnable(GLES20.GL_DITHER);
+            if(surfaceWidth>0&&surfaceHeight>0){
+                float far=graphicsQuality==0?55f:(graphicsQuality==1?100f:150f);
+                Matrix.perspectiveM(projection,0,55f,(float)surfaceWidth/Math.max(1,surfaceHeight),.1f,far);
+            }
+        });
+        requestRender();
+    }
     public void accelerate(){throttle=!throttle;}
     public boolean isAccelerating(){return throttle;}
     public void stopAccelerate(){throttle=false;}
@@ -77,7 +90,12 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
         ByteBuffer bb=ByteBuffer.allocateDirect(vertices.length*4).order(ByteOrder.nativeOrder());cube=bb.asFloatBuffer();cube.put(vertices).position(0);
     }
     private int shader(int type,String src){int s=GLES20.glCreateShader(type);GLES20.glShaderSource(s,src);GLES20.glCompileShader(s);return s;}
-    @Override public void onSurfaceChanged(GL10 gl,int w,int h){GLES20.glViewport(0,0,w,h);Matrix.perspectiveM(projection,0,55f,(float)w/Math.max(1,h),.1f,100f);}
+    @Override public void onSurfaceChanged(GL10 gl,int w,int h){
+        surfaceWidth=w;surfaceHeight=h;GLES20.glViewport(0,0,w,h);
+        float far=graphicsQuality==0?55f:(graphicsQuality==1?100f:150f);
+        Matrix.perspectiveM(projection,0,55f,(float)w/Math.max(1,h),.1f,far);
+        if(graphicsQuality==0)GLES20.glDisable(GLES20.GL_DITHER);else GLES20.glEnable(GLES20.GL_DITHER);
+    }
     @Override public void onDrawFrame(GL10 gl){
         long now=System.nanoTime();float dt=Math.min(.04f,(now-last)/1e9f);last=now;
         if(!paused&&started&&!won)update(dt);
@@ -121,7 +139,11 @@ public class Game3DView extends GLSurfaceView implements GLSurfaceView.Renderer 
             draw(0,-.6f,-49,5,.5f,5,0xffffd65c);
         }
         // distant scenery
-        for(int i=0;i<5;i++){float z=pz-9-i*7f;draw(-7.0f,1.1f,z,2.0f,2.2f,2.0f,0xff397b68);draw(7.0f,1.6f,z,2.3f,3.2f,2.3f,0xff397b68);}
+        int sceneryCount=graphicsQuality==0?2:(graphicsQuality==1?5:9);
+        for(int i=0;i<sceneryCount;i++){float z=pz-9-i*7f;draw(-7.0f,1.1f,z,2.0f,2.2f,2.0f,0xff397b68);draw(7.0f,1.6f,z,2.3f,3.2f,2.3f,0xff397b68);}
+        if(graphicsQuality==2){
+            for(int i=0;i<6;i++){float z=pz-12-i*8f;draw(-5.2f,.35f,z,.55f,1.0f,.55f,0xff5a9d86);draw(5.2f,.45f,z-3f,.65f,1.2f,.65f,0xff5a9d86);}
+        }
         if(gameMode!=2){
         boolean firstPerson=cameraDistance<.82f;
         if(!firstPerson){
